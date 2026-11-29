@@ -13,6 +13,7 @@ window.Mundo3D = (() => {
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   ren.setPixelRatio(1);
   ren.autoClear = false;
+  ren.info.autoReset = false;
   const cena = new T.Scene();
   const cam = new T.PerspectiveCamera(72, 1, 0.04, 70);
   cam.rotation.order = 'YXZ';
@@ -217,6 +218,58 @@ window.Mundo3D = (() => {
     gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   });
+  // símbolos das alavancas e do mural
+  function simbolo(g, nome, x, y, r, corS) {
+    g.strokeStyle = corS; g.fillStyle = corS; g.lineWidth = r * 0.18; g.lineCap = 'round';
+    if (nome === 'sol') { circulo(g, x, y, r * 0.45); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; linha(g, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95); } }
+    if (nome === 'cobra') { g.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20; g.lineTo(x - r * 0.8 + t * r * 1.5, y + Math.sin(t * Math.PI * 2.2) * r * 0.35); } g.stroke(); circulo(g, x + r * 0.75, y - r * 0.05, r * 0.18); }
+    if (nome === 'olho') { g.beginPath(); g.ellipse(x, y, r * 0.85, r * 0.45, 0, 0, Math.PI * 2); g.stroke(); circulo(g, x, y, r * 0.22); linha(g, x - r * 0.2, y + r * 0.45, x - r * 0.45, y + r * 0.9); }
+    if (nome === 'ankh') { g.beginPath(); g.ellipse(x, y - r * 0.45, r * 0.3, r * 0.38, 0, 0, Math.PI * 2); g.stroke(); linha(g, x, y - r * 0.05, x, y + r * 0.9); linha(g, x - r * 0.55, y + r * 0.1, x + r * 0.55, y + r * 0.1); }
+  }
+  const telaSimbolo = nome => tela(TS, TS, g => {
+    g.fillStyle = cor([120, 104, 84]); g.fillRect(0, 0, TS, TS);
+    g.fillStyle = cor([150, 130, 100]); g.fillRect(4, 4, 56, 56);
+    simbolo(g, nome, 32, 32, 22, '#e8b830');
+  }, 16);
+  const telaMural = seq => tela(128, 64, g => {
+    g.fillStyle = cor([170, 140, 96]); g.fillRect(0, 0, 128, 64);
+    g.fillStyle = cor([120, 30, 20]); g.fillRect(0, 0, 128, 6); g.fillRect(0, 58, 128, 6);
+    seq.forEach((nome, i) => {
+      const x = 16 + i * 32;
+      g.fillStyle = 'rgba(60,30,10,0.25)'; g.fillRect(x - 13, 14, 26, 36);
+      simbolo(g, nome, x, 28, 11, '#2a1606');
+      g.fillStyle = '#2a1606'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), x, 48);
+      if (i < seq.length - 1) { g.strokeStyle = '#7a1a10'; g.lineWidth = 2; linha(g, x + 11, 28, x + 20, 28); linha(g, x + 17, 25, x + 20, 28); linha(g, x + 17, 31, x + 20, 28); }
+    });
+  }, 14);
+  const telaPiramide = tela(TS, TS, g => { tijolos(g, [196, 160, 104], [120, 92, 58], 32, 2); rachaduras(g, 3); }, 22);
+  const telaEntrada = tela(TS, TS, g => {
+    g.fillStyle = cor([186, 150, 96]); g.fillRect(0, 0, TS, TS);
+    const gr = g.createLinearGradient(0, 14, 0, 64); gr.addColorStop(0, '#050302'); gr.addColorStop(1, '#1a0e06');
+    g.fillStyle = gr; g.fillRect(14, 14, 36, 50);
+    g.fillStyle = cor([120, 30, 20]); g.fillRect(8, 6, 48, 6);
+    g.fillStyle = '#e8b830'; for (let x = 10; x < 56; x += 8) g.fillRect(x, 8, 4, 2);
+    g.strokeStyle = 'rgba(80,140,255,0.5)'; g.lineWidth = 1; g.strokeRect(15, 15, 34, 48);
+  }, 14);
+  const telaSarcofago = tela(TS, TS * 2, g => {
+    g.fillStyle = '#c89a30'; g.fillRect(0, 0, TS, TS * 2);
+    g.fillStyle = '#2050a0'; for (let y = 44; y < 120; y += 8) g.fillRect(4, y, 56, 4);
+    g.fillStyle = '#e8c060'; g.beginPath(); g.ellipse(32, 24, 16, 20, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2050a0'; g.fillRect(12, 8, 6, 34); g.fillRect(46, 8, 6, 34);
+    g.fillStyle = '#100800'; g.fillRect(24, 20, 6, 3); g.fillRect(34, 20, 6, 3); g.fillRect(28, 32, 8, 2);
+    g.fillStyle = '#7a1a10'; g.fillRect(20, 50, 24, 10);
+    g.strokeStyle = '#e8b830'; g.lineWidth = 2; for (let x = 22; x < 44; x += 5) linha(g, x, 52, x, 58);
+  }, 14);
+  const telaBuracos = tela(TS, TS, g => {
+    g.fillStyle = cor([70, 62, 54]); g.fillRect(0, 0, TS, TS);
+    g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 2; g.strokeRect(2, 2, 60, 60);
+    g.fillStyle = '#0a0604'; for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) circulo(g, 14 + i * 18, 14 + k * 18, 4);
+  }, 14);
+  const telaPlaca = tela(TS, TS, g => {
+    g.fillStyle = cor([150, 132, 104]); g.fillRect(0, 0, TS, TS);
+    g.strokeStyle = 'rgba(40,24,10,0.6)'; g.lineWidth = 3; g.strokeRect(3, 3, 58, 58);
+    g.strokeStyle = 'rgba(40,24,10,0.45)'; g.lineWidth = 2; linha(g, 14, 14, 50, 50); linha(g, 50, 14, 14, 50);
+  }, 18);
   const telaFaixas = tela(32, 32, g => {
     g.fillStyle = '#d8a828'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#2050a0'; for (let y = 0; y < 32; y += 8) g.fillRect(0, y, 32, 4);
@@ -259,6 +312,7 @@ window.Mundo3D = (() => {
   matParede[7] = new T.MeshBasicMaterial({ map: texParede[7] });
   const texBrilho = textura(telaBrilho, 1, 1, true);
   const texChama = textura(telaChama, 1, 1, true);
+  const texChamaQ = textura(tela(64, 64, g => { g.translate(16, 0); g.drawImage(telaChama, 0, 0, 32, 64); }), 1, 1, true);
   const brilho = (cor, tam, opac = 0.9) => {
     const s = new T.Sprite(new T.SpriteMaterial({ map: texBrilho, color: cor, transparent: true, opacity: opac, blending: T.AdditiveBlending, depthWrite: false }));
     s.scale.set(tam, tam, 1); return s;
@@ -273,6 +327,13 @@ window.Mundo3D = (() => {
   const ACO = new T.MeshLambertMaterial({ color: 0x3a3c42, emissive: 0x08090a });
   const CABO = new T.MeshLambertMaterial({ color: 0x4a2c18 });
   const matMadeira = new T.MeshLambertMaterial({ map: textura(telaMadeira) });
+  const matSarcofago = new T.MeshLambertMaterial({ map: textura(telaSarcofago), emissive: 0x1a1000 });
+  const matEntrada = new T.MeshLambertMaterial({ map: textura(telaEntrada), emissive: 0x050510 });
+  const matBuracos = new T.MeshLambertMaterial({ map: textura(telaBuracos) });
+  const matPlaca = new T.MeshLambertMaterial({ map: textura(telaPlaca) });
+  const matFerro = new T.MeshLambertMaterial({ color: 0x55565e, emissive: 0x0a0a0c });
+  const matsSimbolo = {}; for (const n of ['sol', 'cobra', 'olho', 'ankh']) matsSimbolo[n] = new T.MeshLambertMaterial({ map: textura(telaSimbolo(n)) });
+  const matPedraLisa = new T.MeshLambertMaterial({ color: 0x8a7a66 });
   const matSombra = new T.MeshBasicMaterial({ map: textura(telaSombra, 1, 1, true), transparent: true, depthWrite: false });
   const geoSombra = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const sombra = (tam) => { const m = new T.Mesh(geoSombra, matSombra); m.scale.set(tam, 1, tam); m.position.y = 0.012; m.renderOrder = 1; return m; };
@@ -407,6 +468,7 @@ window.Mundo3D = (() => {
   const modelosTiro = {
     flecha: () => { const g = new T.Group(); const h = peca(tubo(0.008, 0.008, 0.45, 4), MADEIRA, 0, 0, 0, g); h.rotation.x = Math.PI / 2; const p = peca(forma('ponta', () => new T.ConeGeometry(0.02, 0.06, 4)), METAL, 0, 0, 0.25, g); p.rotation.x = Math.PI / 2; return g; },
     fogo: () => { const g = new T.Group(); peca(bola(0.08), new T.MeshBasicMaterial({ color: 0xffd060 }), 0, 0, 0, g); g.add(brilho(0xff6010, 0.7)); return g; },
+    dardo: () => { const g = new T.Group(); const h = peca(tubo(0.008, 0.008, 0.3, 4), new T.MeshLambertMaterial({ color: 0x2a1a10 }), 0, 0, 0, g); h.rotation.x = Math.PI / 2; const p = peca(caixa(0.05, 0.05, 0.06), new T.MeshLambertMaterial({ color: 0xc02020 }), 0, 0, -0.15, g); return g; },
     raio: () => { const g = new T.Group(); peca(bola(0.09), new T.MeshBasicMaterial({ color: 0xc0ff90 }), 0, 0, 0, g); g.add(brilho(0x30ff60, 0.8)); return g; },
   };
 
@@ -487,6 +549,7 @@ window.Mundo3D = (() => {
   cena.add(ceu);
 
   // ------------------------------------------------------------------ Montar a fase
+  let espinhosMalha = null, chamas = null, tempoLonge = 0;
   let nivel = null, descartar = [], blocos = {}, animandoBlocos = [], tochas = [], detritos = [], portais = [];
   let tempoLuzes = 0;
 
@@ -562,9 +625,27 @@ window.Mundo3D = (() => {
 
     // paredes: uma "malha repetida" para cada tipo de parede (rápido no celular)
     const porTipo = {};
+    let pir = null;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = mapa[y][x];
       if (!t) continue;
+      if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
+      if (t === 10) {
+        // grade de ferro (sobe quando as alavancas estão certas)
+        const gr = new T.Group(); gr.position.set(x + 0.5, 0, y + 0.5);
+        const solidoEm = (a, b) => { const v = (mapa[b] || [])[a]; return v >= 1 && v <= 4; };
+        if (!(solidoEm(x - 1, y) || solidoEm(x + 1, y) || (mapa[y] || [])[x - 1] === 10 || (mapa[y] || [])[x + 1] === 10)) gr.rotation.y = Math.PI / 2;
+        for (let i = 0; i < 6; i++) peca(caixa(0.05, ALTURA, 0.05), matFerro, -0.42 + i * 0.168, ALTURA / 2, 0, gr);
+        for (const yy of [0.3, 0.8, 1.3]) peca(caixa(1, 0.05, 0.06), matFerro, 0, yy, 0, gr);
+        nivel.add(gr); blocos[x + ',' + y] = { grade: true, g: gr };
+        continue;
+      }
+      if (t === 11) {
+        const texM = textura(telaMural(def.sequencia || ['sol', 'cobra', 'olho', 'ankh'])); descartar.push(texM);
+        const mm = new T.MeshLambertMaterial({ map: texM, emissive: 0x1a1008 }); descartar.push(mm);
+        const m = new T.Mesh(caixa(1, ALTURA, 1), mm); m.position.set(x + 0.5, ALTURA / 2, y + 0.5); nivel.add(m);
+        continue;
+      }
       if (t >= 1 && t <= 4) (porTipo[t] = porTipo[t] || []).push([x, y]);
       else if (t === 5 || t === 6) {
         // porta de verdade: uma folha de madeira presa numa dobradiça
@@ -580,16 +661,34 @@ window.Mundo3D = (() => {
         const dentroLado = aoLongoX ? (ch(x, y + 1) === ',' ? 1 : -1) : (ch(x + 1, y) === ',' ? 1 : -1);
         blocos[x + ',' + y] = { porta: true, pivo, giro: aoLongoX ? -dentroLado : dentroLado };
       } else {
-        const m = new T.Mesh(geoParede, matParede[t]);
+        const m = new T.Mesh(geoParede, t === 7 && ceuAberto ? matEntrada : matParede[t]);
         m.position.set(x + 0.5, ALTURA / 2, y + 0.5);
         nivel.add(m); blocos[x + ',' + y] = m;
-        if (t === 7) {
+        if (t === 7 && ceuAberto) { luzPortal.position.set(x + 0.5, 0.8, y + 1.2); }
+        else if (t === 7) {
           portais.push(m);
           luzPortal.position.set(x + 0.5, 0.8, y + 0.5);
           const anel = new T.Mesh(forma('anel', () => new T.TorusGeometry(0.42, 0.03, 6, 24)), new T.MeshBasicMaterial({ color: 0x9ff8ff }));
           anel.position.set(x + 0.5, ALTURA + 0.25, y + 0.5); anel.rotation.x = Math.PI / 2; nivel.add(anel); portais.push(anel);
         }
       }
+    }
+    // a pirâmide da cidade: degraus de pedra e a ponta de ouro
+    if (pir) {
+      const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1, cx = pir.x0 + w / 2, cz = pir.y0 + h / 2;
+      const recuo = 0.75, degrau = 0.8;
+      let k = 0;
+      for (; h - 2 * recuo * k >= 1.2; k++) {
+        const ww = w - 2 * recuo * k, hh = h - 2 * recuo * k;
+        const tx = textura(telaPiramide, Math.max(1, Math.round(ww / 1.5)), 0.6); descartar.push(tx);
+        const mt = new T.MeshLambertMaterial({ map: tx }); descartar.push(mt);
+        const gg = new T.BoxGeometry(ww, degrau, hh); descartar.push(gg);
+        const m = new T.Mesh(gg, mt); m.position.set(cx, degrau * k + degrau / 2, cz); nivel.add(m);
+      }
+      const larg = Math.max(1.2, h - 2 * recuo * k) * 0.75;
+      const ponta = new T.Mesh(new T.ConeGeometry(larg, larg * 1.3, 4), OURO); ponta.rotation.y = Math.PI / 4;
+      ponta.position.set(cx, degrau * k + larg * 0.65, cz); nivel.add(ponta); descartar.push(ponta.geometry);
+      const b = brilho(0xffd070, 3, 0.35); b.position.set(cx, degrau * k + larg * 1.2, cz); nivel.add(b);
     }
     const mat = new T.Matrix4();
     const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : ALTURA);
@@ -616,19 +715,28 @@ window.Mundo3D = (() => {
     // tochas nas paredes
     const solidoNa = (x, y) => x < 0 || y < 0 || x >= W || y >= H || (mapa[y][x] >= 1 && mapa[y][x] <= 4);
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      if (mapa[y][x] !== 0 || (x * 7 + y * 13) % 6 !== 0) continue;
+      if (mapa[y][x] !== 0 || (x * 7 + y * 13) % 6 !== 0 || (def.mapa[y] || '')[x] === ';') continue;
       for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
         if (!solidoNa(x + dx, y + dy)) continue;
         const px = x + 0.5 + dx * 0.44, pz = y + 0.5 + dy * 0.44;
-        const cabo = new T.Mesh(caixa(0.05, 0.22, 0.05), MADEIRA);
-        cabo.position.set(px, ALTURA * 0.58, pz); cabo.rotation.set(dy * 0.4, 0, -dx * 0.4); nivel.add(cabo);
-        const chama = new T.Sprite(new T.SpriteMaterial({ map: texChama, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
-        chama.position.set(px - dx * 0.05, ALTURA * 0.58 + 0.17, pz - dy * 0.05); chama.scale.set(0.16, 0.3, 1);
-        nivel.add(chama); descartar.push(chama.material);
-        tochas.push({ x: px - dx * 0.15, z: pz - dy * 0.15, chama, fase: (x * 3 + y) % 7 });
+        tochas.push({ x: px - dx * 0.15, z: pz - dy * 0.15, px, pz, dx, dy, fx: px - dx * 0.05, fz: pz - dy * 0.05, fase: (x * 3 + y) % 7 });
         break;
       }
     }
+    // todas as tochas num desenho só (fica leve no celular)
+    if (tochas.length) {
+      const cabos = new T.InstancedMesh(caixa(0.05, 0.22, 0.05), MADEIRA, tochas.length);
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), um = new T.Vector3(1, 1, 1), ps = new T.Vector3();
+      const pos = new Float32Array(tochas.length * 3);
+      tochas.forEach((t, i) => {
+        e.set(t.dy * 0.4, 0, -t.dx * 0.4); q.setFromEuler(e); ps.set(t.px, ALTURA * 0.58, t.pz); m4.compose(ps, q, um); cabos.setMatrixAt(i, m4);
+        pos.set([t.fx, ALTURA * 0.58 + 0.17, t.fz], i * 3);
+      });
+      const gch = new T.BufferGeometry(); gch.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const mch = new T.PointsMaterial({ map: texChamaQ, size: 0.34, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+      chamas = new T.Points(gch, mch);
+      nivel.add(cabos, chamas); descartar.push(cabos, gch, mch);
+    } else chamas = null;
 
     for (const b of ents.baus) {
       const g = new T.Group(); g.position.set(b.x, 0, b.y);
@@ -646,6 +754,41 @@ window.Mundo3D = (() => {
       const luz = brilho(0xffd070, 0.9, 0); luz.position.y = 0.45; g.add(luz);
       g.add(sombra(0.9));
       nivel.add(g); b.modelo = { g, tampa, luz, t: -1 };
+    }
+    const centroAlav = ents.alavancas.length ? ents.alavancas.reduce((a, l) => [a[0] + l.x / ents.alavancas.length, a[1] + l.y / ents.alavancas.length], [0, 0]) : [0, 0];
+    for (const z of ents.sarcofagos) {
+      const g = new T.Group(); g.position.set(z.x - z.frente[0] * 0.15, 0, z.y - z.frente[1] * 0.15);
+      g.rotation.y = Math.atan2(z.frente[0], z.frente[1]);
+      peca(caixa(0.56, 1.2, 0.36), matSarcofago, 0, 0.6, -0.04, g);
+      peca(caixa(0.44, 1.08, 0.02), PRETO, 0, 0.6, 0.141, g);
+      const tampa = new T.Group(); tampa.position.set(-0.28, 0, 0.16); g.add(tampa);
+      const frente = peca(caixa(0.56, 1.2, 0.06), matSarcofago, 0.28, 0.6, 0.0, tampa);
+      if (z.guardiao) { for (const sx of [-0.07, 0.07]) peca(caixa(0.05, 0.025, 0.01), new T.MeshBasicMaterial({ color: 0xff3010 }), 0.28 + sx, 1.0, 0.035, tampa); }
+      g.add(sombra(0.9));
+      nivel.add(g); z.modelo = { g, tampa, t: -1 };
+    }
+    if (ents.espinhos.length) {
+      const n = ents.espinhos.length;
+      const bases = new T.InstancedMesh(new T.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), matBuracos, n);
+      const cones = new T.InstancedMesh(new T.ConeGeometry(0.045, 0.5, 5), METAL, n * 9);
+      const m4 = new T.Matrix4();
+      ents.espinhos.forEach((e, i) => { m4.makeTranslation(e.x, 0.006, e.y); bases.setMatrixAt(i, m4); });
+      nivel.add(bases, cones); descartar.push(bases, cones, bases.geometry, cones.geometry);
+      espinhosMalha = { cones, lista: ents.espinhos };
+    } else espinhosMalha = null;
+    for (const p of ents.placas) {
+      const m = new T.Mesh(caixa(0.7, 0.05, 0.7), matPlaca); m.position.set(p.x, 0.025, p.y); nivel.add(m); p.modelo = m;
+    }
+    for (const l of ents.alavancas) {
+      const g = new T.Group(); g.position.set(l.x, 0, l.y);
+      g.rotation.y = Math.atan2(centroAlav[0] - l.x, centroAlav[1] - l.y);
+      peca(caixa(0.36, 0.6, 0.24), matPedraLisa, 0, 0.3, 0, g);
+      peca(caixa(0.3, 0.3, 0.01), matsSimbolo[l.simbolo], 0, 0.36, 0.125, g);
+      const cabo = new T.Group(); cabo.position.set(0, 0.62, 0); g.add(cabo);
+      peca(tubo(0.025, 0.025, 0.45, 6), matFerro, 0, 0.22, 0, cabo);
+      peca(bola(0.05), VERMELHO, 0, 0.46, 0, cabo);
+      g.add(sombra(0.6));
+      nivel.add(g); l.modelo = { g, cabo, ang: -0.7 };
     }
     for (const m of ents.monstros) addMonstro(m);
     for (const it of ents.itens) addItem(it);
@@ -670,6 +813,12 @@ window.Mundo3D = (() => {
     if (m) animandoBlocos.push({ m, v: 0 });
   }
   function abrirBau(b) { if (b.modelo) b.modelo.t = 0; }
+  function abrirSarcofago(z) {
+    if (!z.modelo) return;
+    z.modelo.t = 0;
+    const p = brilho(0xb09070, 0.5, 0.8); p.material.blending = T.NormalBlending;
+    p.position.set(z.x + z.frente[0] * 0.4, 0.6, z.y + z.frente[1] * 0.4); nivel.add(p); efeitos.push({ s: p, t: 0, lento: true });
+  }
   let efeitos = [], tempoClarao = 0;
   // tiro da pistola: clarão e poeira onde a bala bateu
   function disparo(x, y, acertou, olhar) {
@@ -731,8 +880,9 @@ window.Mundo3D = (() => {
     luzDisparo.intensity = tempoClarao > 0 ? 4 : 0;
     for (let i = efeitos.length - 1; i >= 0; i--) {
       const e = efeitos[i]; e.t += dt;
-      e.s.scale.setScalar(0.15 + e.t * 0.9); e.s.material.opacity = Math.max(0, 0.9 - e.t * 2.4);
-      if (e.t > 0.4) { e.s.removeFromParent(); e.s.material.dispose(); efeitos.splice(i, 1); }
+      const v = e.lento ? 0.35 : 1;
+      e.s.scale.setScalar((e.lento ? 0.5 : 0.15) + e.t * 0.9 * (e.lento ? 2 : 1)); e.s.material.opacity = Math.max(0, 0.9 - e.t * 2.4 * v);
+      if (e.t > 0.4 / v) { e.s.removeFromParent(); e.s.material.dispose(); efeitos.splice(i, 1); }
     }
     // poeira flutuando perto do jogador
     const pp = poeira.geometry.attributes.position;
@@ -744,6 +894,26 @@ window.Mundo3D = (() => {
     }
     pp.needsUpdate = true;
     poeira.position.set(Math.floor(J.x / 8) * 8, OLHO, Math.floor(J.y / 8) * 8);
+    // sarcófagos abrindo
+    for (const z of (s.sarcofagos || [])) {
+      const md = z.modelo; if (!md || md.t < 0 || md.t > 1) continue;
+      md.t += dt; md.tampa.rotation.y = -Math.min(1, md.t * 1.8) * 1.75;
+    }
+    // espinhos
+    if (espinhosMalha) {
+      const m4 = new T.Matrix4();
+      espinhosMalha.lista.forEach((e, i) => {
+        const y = -0.27 + e.altura * 0.5 + (e.altura > 0.05 && e.altura < 0.2 ? Math.sin(seg * 60) * 0.01 : 0);
+        for (let k = 0; k < 9; k++) { m4.makeTranslation(e.x - 0.3 + (k % 3) * 0.3, y, e.y - 0.3 + Math.floor(k / 3) * 0.3); espinhosMalha.cones.setMatrixAt(i * 9 + k, m4); }
+      });
+      espinhosMalha.cones.instanceMatrix.needsUpdate = true;
+    }
+    for (const p of (s.placas || [])) if (p.modelo) p.modelo.position.y = p.baixa ? 0.006 : 0.025;
+    for (const l of (s.alavancas || [])) {
+      const md = l.modelo; if (!md) continue;
+      const alvo = l.puxada ? 0.8 : -0.7;
+      md.ang += (alvo - md.ang) * Math.min(1, dt * 10); md.cabo.rotation.x = md.ang;
+    }
     // baús
     for (const b of (s.baus || [])) {
       const md = b.modelo; if (!md || md.t < 0 || md.t > 1.5) continue;
@@ -798,7 +968,7 @@ window.Mundo3D = (() => {
     for (const t of tiros) {
       if (!t.modelo) continue;
       t.modelo.position.set(t.x, 0.55, t.y);
-      if (t.tipo !== 'flecha' && li < luzesTiro.length) {
+      if ((t.tipo === 'fogo' || t.tipo === 'raio') && li < luzesTiro.length) {
         const l = luzesTiro[li++]; l.position.set(t.x, 0.6, t.y);
         l.color.setHex(t.tipo === 'fogo' ? 0xff7020 : 0x60ff80); l.intensity = 1.2;
       }
@@ -808,6 +978,7 @@ window.Mundo3D = (() => {
     for (let i = animandoBlocos.length - 1; i >= 0; i--) {
       const b = animandoBlocos[i];
       b.v = Math.min(1, b.v + dt * 2.2);
+      if (b.m.grade) { b.m.g.position.y = b.v * ALTURA * 0.95; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
       if (b.m.porta) { b.m.pivo.rotation.y = b.m.giro * (1 - (1 - b.v) ** 2) * Math.PI / 2; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
       b.m.position.y = ALTURA / 2 - b.v * ALTURA;
       if (b.v >= 1) { b.m.removeFromParent(); animandoBlocos.splice(i, 1); }
@@ -828,8 +999,22 @@ window.Mundo3D = (() => {
       l.position.set(t.x, ALTURA * 0.62, t.z);
       l.intensity = 1.9 + Math.sin(seg * 9 + t.fase) * 0.35 + Math.sin(seg * 23 + t.fase * 2) * 0.2;
     });
-    for (const t of tochas) { const f = 1 + Math.sin(seg * 11 + t.fase) * 0.12; t.chama.scale.set(0.16 * f, 0.3 * (2 - f), 1); }
+    if (chamas) chamas.material.size = 0.34 * (1 + Math.sin(seg * 11) * 0.06 + Math.sin(seg * 23) * 0.04);
+    // longe demais (escondido pela neblina): não precisa desenhar
+    tempoLonge -= dt;
+    if (tempoLonge <= 0) {
+      tempoLonge = 0.25;
+      const lim = (cena.fog ? cena.fog.far : 30) + 1.5, lim2 = lim * lim;
+      const ve = (o, x, z) => { if (o) o.visible = (x - J.x) ** 2 + (z - J.y) ** 2 < lim2; };
+      for (const m of monstros) if (m.modelo) ve(m.modelo.g, m.x, m.y);
+      for (const it of itens) if (it.modelo) { ve(it.modelo.g, it.x, it.y); if (it.modelo.sombra) it.modelo.sombra.visible = it.modelo.g.visible; }
+      for (const b of (s.baus || [])) if (b.modelo) ve(b.modelo.g, b.x, b.y);
+      for (const z of (s.sarcofagos || [])) if (z.modelo) ve(z.modelo.g, z.x, z.y);
+      for (const l of (s.alavancas || [])) if (l.modelo) ve(l.modelo.g, l.x, l.y);
+      for (const q of pedras) if (q.modelo) { ve(q.modelo, q.x, q.y); if (q.brilho && !q.usada) q.brilho.visible = q.modelo.visible; }
+    }
 
+    ren.info.reset();
     ren.clear();
     ren.render(cena, cam);
     if (jogando) desenharArma(s, seg);
@@ -869,5 +1054,6 @@ window.Mundo3D = (() => {
   }
 
   // objetos que entram no meio da fase
-  return { redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, disparo, desenhar, ALTURA };
+  const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles });
+  return { info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, disparo, desenhar, ALTURA };
 })();

@@ -29,4 +29,30 @@ const PERGUNTAS = [
   ['Qual é o animal chamado de “navio do deserto”?', 'Camelo', 'Golfinho', 'Pato'],
 ];
 
-if (typeof module !== 'undefined') module.exports = PERGUNTAS;
+// Perguntas mais difíceis (dentro da pirâmide e na câmara do Faraó)
+const PERGUNTAS_DIFICEIS = [
+  ['Quanto é 9 × 7?', '63', '56', '72'],
+  ['Quanto é 144 ÷ 12?', '12', '14', '11'],
+  ['Quanto é 25 × 4?', '100', '90', '125'],
+  ['Quanto é 1000 − 365?', '635', '645', '735'],
+  ['Quanto é 3 × 3 × 3?', '27', '9', '18'],
+  ['Quanto é a metade de 250?', '125', '150', '115'],
+  ['Quanto é 15 + 27 + 8?', '50', '48', '52'],
+  ['Quantos minutos têm 3 horas?', '180', '120', '300'],
+  ['Quantos dias tem um ano bissexto?', '366', '365', '364'],
+  ['Quantos lados tem um hexágono?', '6', '8', '5'],
+  ['Qual é o maior planeta do Sistema Solar?', 'Júpiter', 'Saturno', 'Terra'],
+  ['Qual faraó ficou famoso porque o túmulo dele foi achado quase intacto em 1922?', 'Tutancâmon', 'Ramsés II', 'Cleópatra'],
+  ['Qual é a maior pirâmide do Egito?', 'A Grande Pirâmide de Gizé', 'A Pirâmide de Degraus', 'A Pirâmide Vermelha'],
+  ['Em que continente fica o Egito?', 'África', 'Ásia', 'Europa'],
+  ['Qual é a capital do Egito?', 'Cairo', 'Alexandria', 'Luxor'],
+  ['Como se chama a pedra que ajudou a entender os hieróglifos?', 'Pedra de Roseta', 'Pedra do Sol', 'Pedra Filosofal'],
+  ['Uma múmia dormiu 3 mil anos. Quantos séculos ela dormiu?', '30', '300', '3'],
+  ['Qual destes animais é um mamífero?', 'Baleia', 'Tubarão', 'Crocodilo'],
+  ['Que órgão bombeia o sangue pelo corpo?', 'Coração', 'Pulmão', 'Fígado'],
+  ['Que gás as plantas soltam e a gente respira?', 'Oxigênio', 'Gás carbônico', 'Hélio'],
+  ['Quantas pernas tem uma aranha?', '8', '6', '10'],
+  ['Se 4 esqueletos têm 2 braços cada e 1 perdeu um braço, quantos braços sobraram?', '7', '8', '6'],
+];
+
+if (typeof module !== 'undefined') module.exports = { PERGUNTAS, PERGUNTAS_DIFICEIS };
