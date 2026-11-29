@@ -70,6 +70,7 @@
           <b>⚔️</b>: atacar &nbsp; <b>🔄</b>: trocar arma</p>
         </div>
       </div>
+      <p>Encontrou uma <b>Pedra das Perguntas</b> 🗿? Chegue perto e responda: quem acerta abre <b>passagens secretas</b> e ganha prêmios. Quem erra acorda os guardiões!</p>
       <p>Pegue <b>armas</b>: espada, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
       <button id="btn-voltar-inicio" type="button">Voltar</button>
     </div>
@@ -81,6 +82,21 @@
       <h2 id="fase-nome">A Cidade Escondida</h2>
       <p id="fase-objetivo"></p>
       <button id="btn-comecar-fase" class="grande" type="button">Começar</button>
+    </div>
+  </section>
+
+  <section id="tela-quiz" class="painel escondido">
+    <div class="cartao">
+      <p class="sub">🗿 Pedra das Perguntas</p>
+      <p id="quiz-pergunta"></p>
+      <div id="quiz-respostas">
+        <button id="btn-resposta-1" class="resposta" type="button"></button>
+        <button id="btn-resposta-2" class="resposta" type="button"></button>
+        <button id="btn-resposta-3" class="resposta" type="button"></button>
+      </div>
+      <p id="quiz-resultado" class="escondido"></p>
+      <button id="btn-quiz-continuar" class="grande escondido" type="button">Continuar</button>
+      <p id="quiz-dica" class="dica">Acerte para ganhar um prêmio. Se errar, os guardiões acordam!</p>
     </div>
   </section>
 
@@ -113,6 +129,7 @@
   </section>
 </div>
 <script src="niveis.js"></script>
+<script src="perguntas.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

@@ -129,6 +129,13 @@
     for (let k = 0; k < 3; k++) { g.beginPath(); for (let i = 0; i < 40; i++) { const a = i * 0.32 + k * 2.1, r = i * 0.8; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.stroke(); }
   }), 10);
 
+  tex[8] = paraPixels(novoCanvas(TS, TS, g => {
+    tijolos(g, [150, 122, 84], [64, 50, 34], 16, 2);
+    g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(40,20,5,0.85)'; g.fillText('?', 33, 35);
+    g.fillStyle = '#e8b830'; g.fillText('?', 32, 33);
+  }), 18);
+
   const chaos = {
     areia: paraPixels(novoCanvas(TS, TS, g => {
       g.fillStyle = cor([96, 74, 48]); g.fillRect(0, 0, TS, TS);
@@ -240,6 +247,18 @@
     cristais: objeto(g => { g.fillStyle = '#ffb020'; for (const [x, h] of [[26, 18], [32, 26], [38, 16]]) { g.beginPath(); g.moveTo(x - 4, 56); g.lineTo(x, 56 - h); g.lineTo(x + 4, 56); g.fill(); } g.fillStyle = '#fff4c0'; g.fillRect(31, 36, 2, 12); }),
     chave: objeto(g => { g.strokeStyle = '#e8b830'; g.lineWidth = 4; g.beginPath(); g.arc(24, 38, 7, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#e8b830'; g.fillRect(30, 36, 20, 4); g.fillRect(44, 40, 3, 6); g.fillRect(38, 40, 3, 5); }),
   };
+  function pedra(usada) {
+    return sprite(g => {
+      g.fillStyle = '#6e6258'; g.beginPath(); g.moveTo(16, 62); g.lineTo(16, 18); g.quadraticCurveTo(32, 2, 48, 18); g.lineTo(48, 62); g.fill();
+      g.fillStyle = '#8a7c6e'; g.fillRect(18, 18, 4, 44);
+      g.fillStyle = '#4a4038'; g.fillRect(12, 58, 40, 6);
+      g.strokeStyle = 'rgba(30,20,10,0.6)'; g.lineWidth = 1;
+      for (let y = 42; y < 56; y += 5) linha(g, 21, y, 43, y);
+      g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = usada ? '#60d040' : '#ffd040'; g.fillText(usada ? '✓' : '?', 32, 27);
+    });
+  }
+  const pedras = { ativa: pedra(false), usada: pedra(true) };
   const projeteis = {
     flecha: sprite(g => { g.fillStyle = '#c09060'; circulo(g, 32, 32, 6); g.fillStyle = '#ddd'; circulo(g, 32, 32, 3); }),
     fogo: sprite(g => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 20); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, '#ffd040'); gr.addColorStop(0.7, '#ff5010'); gr.addColorStop(1, 'rgba(255,40,0,0)'); g.fillStyle = gr; circulo(g, 32, 32, 20); }),
@@ -313,7 +332,8 @@
   // ------------------------------------------------------------------ Estado do jogo
   let estado = 'inicio'; // inicio, fase, jogando, pausa, derrota, vitoria
   let nivelAtual = 0, mapa = [], mapaW = 0, mapaH = 0, visto = [];
-  let monstros = [], itens = [], tiros = [];
+  let monstros = [], itens = [], tiros = [], pedrasQuiz = [];
+  let quizAtual = null, filaPerguntas = [], quizCertos = 0, quizFeitos = 0, quizCertosNivel = 0;
   let def = null, nevR = 0, nevG = 0, nevB = 0;
   const J = { x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
@@ -321,27 +341,28 @@
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
   let chefeChamouAjuda = false;
 
-  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7 };
+  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8 };
 
   function inventarioInicial() {
     J.vida = 100; J.arma = 'adaga';
     J.tem = { adaga: true, espada: false, arco: false, cajado: false };
     J.mun = { flechas: 0, cristais: 0 };
-    tempoTotal = 0; derrotados = 0; artefatosTotal = 0;
+    tempoTotal = 0; derrotados = 0; artefatosTotal = 0; quizCertos = 0; quizFeitos = 0;
   }
   function guardarInventario() {
-    guardado = { vida: Math.max(J.vida, 60), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal };
+    guardado = { vida: Math.max(J.vida, 60), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal, quizCertos, quizFeitos };
   }
   function restaurarInventario() {
     J.vida = guardado.vida; J.arma = guardado.arma; J.tem = { ...guardado.tem }; J.mun = { ...guardado.mun };
     derrotados = guardado.derrotados; artefatosTotal = guardado.artefatosTotal;
+    quizCertos = guardado.quizCertos; quizFeitos = guardado.quizFeitos;
   }
 
   function carregarNivel(i) {
     nivelAtual = i; def = NIVEIS[i];
     [nevR, nevG, nevB] = def.nevoa;
     mapaH = def.mapa.length; mapaW = def.mapa[0].length;
-    mapa = []; visto = []; monstros = []; itens = []; tiros = [];
+    mapa = []; visto = []; monstros = []; itens = []; tiros = []; pedrasQuiz = [];
     let ia = 0, iw = 0;
     J.chave = false; J.artefatos = 0; J.precisa = def.artefatos.length; chefeChamouAjuda = false;
     for (let y = 0; y < mapaH; y++) {
@@ -361,6 +382,7 @@
         else if (ch === 'h') itens.push({ x: cx, y: cy, tipo: 'pocao', nome: 'pocao' });
         else if (ch === 'f') itens.push({ x: cx, y: cy, tipo: 'flechas', nome: 'flechas' });
         else if (ch === 'c') itens.push({ x: cx, y: cy, tipo: 'cristais', nome: 'cristais' });
+        else if (ch === 'Q') pedrasQuiz.push({ x: cx, y: cy, usada: false, pronta: true, espera: 0 });
         else if (ch === 'k') itens.push({ x: cx, y: cy, tipo: 'chave', nome: 'chave' });
       }
     }
@@ -399,6 +421,10 @@
       if (e.code === 'KeyM') alternarMapa();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
+    else if (estado === 'quiz') {
+      if (/^(Digit|Numpad)[1-3]$/.test(e.code)) responder(+e.code.slice(-1) - 1);
+      if (e.code === 'Enter' || e.code === 'Space') { fecharQuiz(); e.preventDefault(); }
+    }
   });
   addEventListener('keyup', e => { teclas[e.code] = false; if (e.code === 'Space') atacarSegurado = false; });
 
@@ -602,6 +628,14 @@
     J.anim = Math.max(0, J.anim - dt);
     if (atacarSegurado) atacar();
 
+    // Pedras das Perguntas
+    for (const q of pedrasQuiz) {
+      if (q.usada) continue;
+      const d = Math.hypot(q.x - J.x, q.y - J.y);
+      if (q.pronta && d < 0.8) { abrirQuiz(q); return; }
+      if (!q.pronta) { q.espera -= dt; if (q.espera <= 0 && d > 1.6) q.pronta = true; }
+    }
+
     // itens
     for (let i = itens.length - 1; i >= 0; i--) {
       const it = itens[i];
@@ -773,6 +807,7 @@
       const pix = it.tipo === 'artefato' || it.tipo === 'arma' ? icones[it.nome] : icones[it.nome];
       lista.push({ x: it.x, y: it.y, pix, esc: 0.5, ergue: 0.05 + Math.sin(tempo * 0.004 + it.x) * 0.04, cheio: it.tipo === 'artefato' });
     }
+    for (const q of pedrasQuiz) lista.push({ x: q.x, y: q.y, pix: q.usada ? pedras.usada : pedras.ativa, esc: 0.75, ergue: 0, cheio: false });
     for (const t of tiros) lista.push({ x: t.x, y: t.y, pix: projeteis[t.tipo], esc: t.tipo === 'flecha' ? 0.18 : 0.35, ergue: 0.3, cheio: true });
     for (const o of lista) {
       const sx = o.x - J.x, sy = o.y - J.y;
@@ -892,12 +927,87 @@
     document.getElementById('chave').classList.toggle('escondido', !J.chave);
   }
 
+  // ------------------------------------------------------------------ Pedras das Perguntas
+  function embaralhar(a) { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+  function proximaPergunta() {
+    if (!filaPerguntas.length) filaPerguntas = embaralhar(PERGUNTAS.map((_, i) => i));
+    const p = PERGUNTAS[filaPerguntas.pop()];
+    return { texto: p[0], certa: p[1], opcoes: embaralhar(p.slice(1)) };
+  }
+  const botoesResp = [1, 2, 3].map(n => document.getElementById('btn-resposta-' + n));
+  function abrirQuiz(q) {
+    const p = proximaPergunta();
+    quizAtual = { pedra: q, p, respondida: false };
+    document.getElementById('quiz-pergunta').textContent = p.texto;
+    botoesResp.forEach((b, i) => { b.textContent = `${i + 1}) ${p.opcoes[i]}`; b.disabled = false; b.className = 'resposta'; });
+    document.getElementById('quiz-resultado').classList.add('escondido');
+    document.getElementById('btn-quiz-continuar').classList.add('escondido');
+    document.getElementById('quiz-dica').classList.remove('escondido');
+    sons.alerta();
+    mudarEstado('quiz', 'tela-quiz');
+  }
+  function responder(i) {
+    if (estado !== 'quiz' || !quizAtual || quizAtual.respondida) return;
+    const { pedra: q, p } = quizAtual;
+    quizAtual.respondida = true; quizFeitos++;
+    const acertou = p.opcoes[i] === p.certa;
+    botoesResp.forEach((b, k) => { b.disabled = true; if (p.opcoes[k] === p.certa) b.classList.add('certa'); else if (k === i) b.classList.add('errada'); });
+    let txt;
+    if (acertou) {
+      quizCertos++; q.usada = true; sons.tesouro();
+      let abriu = false;
+      for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
+        if (mapa[y][x] === 8 && Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < 3.5) { mapa[y][x] = 0; abriu = true; }
+      }
+      if (abriu) { sons.porta(); txt = 'Resposta certa! 🎉 Uma passagem secreta se abriu!'; }
+      else txt = 'Resposta certa! 🎉 ' + premio();
+    } else {
+      sons.dor(); sons.alerta();
+      q.pronta = false; q.espera = 4;
+      const n = chamarGuardioes();
+      txt = `Ops! A resposta certa era: ${p.certa}.` + (n ? ' Os guardiões acordaram! Derrote-os e tente de novo.' : ' Tente de novo daqui a pouco.');
+    }
+    const r = document.getElementById('quiz-resultado');
+    r.textContent = txt; r.classList.remove('escondido');
+    document.getElementById('quiz-dica').classList.add('escondido');
+    document.getElementById('btn-quiz-continuar').classList.remove('escondido');
+  }
+  function premio() {
+    if (J.vida < 70) { J.vida = Math.min(100, J.vida + 40); return 'Você ganhou +40 de vida!'; }
+    if (J.tem.cajado && (!J.tem.arco || Math.random() < 0.5)) { J.mun.cristais += 6; return 'Você ganhou +6 cristais do sol!'; }
+    J.mun.flechas += 10; return 'Você ganhou +10 flechas!';
+  }
+  function chamarGuardioes() {
+    const tipos = nivelAtual === 0 ? ['s', 's'] : ['m', 's'];
+    const lugares = [];
+    for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
+      const cx = x + 0.5, cy = y + 0.5, d = Math.hypot(cx - J.x, cy - J.y);
+      if (mapa[y][x] === 0 && d > 2.5 && d < 6 && enxerga(cx, cy, J.x, J.y)) lugares.push([cx, cy]);
+    }
+    embaralhar(lugares);
+    let n = 0;
+    for (const t of tipos) {
+      const l = lugares.pop(); if (!l) break;
+      const m = MONSTROS[t];
+      monstros.push({ ...m, x: l[0], y: l[1], vidaMax: m.vida, acordado: true, cd: 1.2, anim: 0, golpe: 0, brilho: 0, morrendo: 0 });
+      n++;
+    }
+    return n;
+  }
+  function fecharQuiz() {
+    if (estado !== 'quiz' || !quizAtual || !quizAtual.respondida) return;
+    quizAtual = null; iniciarSom();
+    mudarEstado('jogando', null); travarMouse();
+  }
+  botoesResp.forEach((b, i) => b.addEventListener('click', () => responder(i)));
+  document.getElementById('btn-quiz-continuar').addEventListener('click', fecharQuiz);
+
   // ------------------------------------------------------------------ Telas
-  const paineis = ['tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
+  const paineis = ['tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
   function mostrar(id) { for (const p of paineis) document.getElementById(p).classList.toggle('escondido', p !== id); }
   function atualizarVisibilidade() {
     const jogando = estado === 'jogando';
-    document.getElementById('hud').classList.toggle('escondido', !(jogando || estado === 'pausa'));
+    document.getElementById('hud').classList.toggle('escondido', !(jogando || estado === 'pausa' || estado === 'quiz'));
     document.getElementById('botoes-topo').classList.toggle('escondido', !jogando);
     document.getElementById('toque').classList.toggle('escondido', !(jogando && usouToque));
     document.getElementById('mapa').classList.toggle('escondido', !(jogando && mostrarMapa));
@@ -929,7 +1039,7 @@
   function perder() { mudarEstado('derrota', 'tela-derrota'); }
   function vencer() {
     const min = Math.floor(tempoTotal / 60), seg = Math.floor(tempoTotal % 60);
-    document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal}`;
+    document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal} · Perguntas certas: ${quizCertos} de ${quizFeitos}`;
     sons.vitoria();
     mudarEstado('vitoria', 'tela-vitoria');
   }
@@ -981,5 +1091,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get mapa() { return mapa; }, carregarNivel };
 })();

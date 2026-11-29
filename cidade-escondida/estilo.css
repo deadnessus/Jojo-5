@@ -103,7 +103,16 @@ h3 { margin: 4px 0; color: #ffcf6a; }
 .painel button:active { transform: translateY(3px); box-shadow: 0 1px 0 #5a3208; }
 .painel button.grande { font-size: 26px; padding: 14px; }
 
+#quiz-pergunta { font-size: 24px; font-weight: bold; color: #fff3d0; margin: 6px 0 12px; }
+.painel button.resposta { background: linear-gradient(#f3e3c0, #c9ad78); width: min(420px, 100%); font-size: 19px; }
+.painel button.resposta.certa { background: linear-gradient(#9ff080, #3aa030); }
+.painel button.resposta.errada { background: linear-gradient(#ff9a8a, #c03020); }
+.painel button.resposta:disabled { cursor: default; opacity: 0.85; }
+#quiz-resultado { font-size: 20px; font-weight: bold; color: #ffe9a8; }
+
 @media (max-height: 420px) {
+  #quiz-pergunta { font-size: 19px; margin: 2px 0 6px; }
+  .painel button.resposta { font-size: 16px; padding: 7px; margin: 5px auto; }
   .cartao { padding: 12px; }
   h1 { font-size: 34px; }
   .painel button { margin: 6px auto; padding: 8px; }

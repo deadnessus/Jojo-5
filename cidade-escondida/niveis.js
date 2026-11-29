@@ -1,9 +1,11 @@
 // As fases do jogo. Cada letra do mapa é um quadrado do chão:
 //  #  parede de pedra       M  parede com musgo     T  parede do templo (hieróglifos)
 //  G  parede de ouro        D  porta (abre sozinha) L  porta trancada (precisa da chave)
+//  S  passagem secreta (abre quando acerta a pergunta da pedra mais perto)
 //  E  portal de saída       .  chão
 //  @  onde o jogador começa s  esqueleto            m  múmia           B  Faraó Múmia (chefe)
 //  a  artefato              w  arma nova            h  poção de vida
+//  Q  Pedra das Perguntas (quiz)
 //  f  flechas               c  cristais do sol      k  chave do templo
 'use strict';
 
@@ -28,18 +30,18 @@ const NIVEIS = [
       '#.......M..M...........#',
       '#..w..s.M..M.....m.....#',
       '#.......D..D...........#',
-      '#...a...M..M......f....#',
+      '#...a...M..M..Q...f....#',
       '#.......M..M...........#',
       '####..#####M####D#######',
-      '#......#...........#...#',
-      '#..s...#...s.......D.h.#',
+      '#......#...........#.c.#',
+      '#..s...#...s.....Q.Sfh.#',
       '#......D..M.....#..#...#',
       '#..f...#.....w.....#...#',
-      '#......#...........##D##',
+      '#......#...........#####',
       '###D####...........#...#',
       '#......#....s...M..#.E.#',
       '#..m...#...........#...#',
-      '#..a...#...h.......D...#',
+      '#..a...#...h.....Q.S...#',
       '########################',
     ],
   },
@@ -61,16 +63,16 @@ const NIVEIS = [
       'T..h..T....s....T...s..T',
       'TTTDTTTTTT.TTTTTTTTTDTTT',
       'T......T.....T.........T',
-      'T..s...T..w..T....m....T',
+      'T..s...T..w..T....m..Q.T',
       'T......D.....D.........T',
       'T..c...T.....T....c....T',
-      'T......T..s..T.........T',
-      'TTTTDTTTTTDTTTTTTTTDTTTT',
+      'T...Q..T..s..T.........T',
+      'TTTTSTTTTTDTTTTTTTTDTTTT',
       'T.......T.......T......T',
       'T...a...T...m...T..s...T',
-      'T.......D.......D......T',
+      'T.......T.......D......T',
       'T..s....T...a...T...h..T',
-      'T.......T.......T......T',
+      'T.....h.T...Q...T......T',
       'TTTTTTTTTTTLTTTTTTTTTTTT',
       'T.........G.G..........T',
       'T..m......G.G.....s....T',
