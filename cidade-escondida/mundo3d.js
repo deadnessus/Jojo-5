@@ -553,7 +553,10 @@ window.Mundo3D = (() => {
   let nivel = null, descartar = [], blocos = {}, animandoBlocos = [], tochas = [], detritos = [], portais = [];
   let tempoLuzes = 0;
 
-  function carregarNivel(def, mapa, ents) {
+  let altGrid = [], PAREDE = ALTURA;
+  const hA = (x, y) => { const r = altGrid[y | 0]; return r ? r[x | 0] || 0 : 0; };
+  function carregarNivel(def, mapa, ents, alturas) {
+    altGrid = alturas || []; PAREDE = def.alturaParede || ALTURA;
     if (nivel) { cena.remove(nivel); for (const d of descartar) d.dispose(); }
     for (const d of detritos) cena.remove(d.m);
     nivel = new T.Group(); cena.add(nivel);
@@ -580,8 +583,26 @@ window.Mundo3D = (() => {
     if (!ceuAberto) {
       const texTeto = textura(telaTeto, W, H); descartar.push(texTeto);
       const teto = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshLambertMaterial({ map: texTeto }));
-      teto.rotation.x = Math.PI / 2; teto.position.set(W / 2, ALTURA, H / 2); nivel.add(teto);
+      teto.rotation.x = Math.PI / 2; teto.position.set(W / 2, PAREDE, H / 2); nivel.add(teto);
       descartar.push(teto.geometry, teto.material);
+    }
+    // andares mais altos e degraus de escada: blocos de pedra com o chão em cima
+    const porAltura = {};
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const h = hA(x, y);
+      if (h > 0 && (mapa[y][x] === 0 || mapa[y][x] >= 5)) (porAltura[h] = porAltura[h] || []).push([x, y]);
+    }
+    if (Object.keys(porAltura).length) {
+      const texTopo = textura(telasChao[def.chao]); descartar.push(texTopo);
+      const mTopo = new T.MeshLambertMaterial({ map: texTopo }), mLado = matParede[3];
+      descartar.push(mTopo);
+      const m4 = new T.Matrix4();
+      for (const h in porAltura) {
+        const lista = porAltura[h], hh = +h;
+        const im = new T.InstancedMesh(geoAltura(hh), [mLado, mLado, mTopo, mLado, mLado, mLado], lista.length);
+        lista.forEach(([x, y], i) => { m4.makeTranslation(x + 0.5, hh / 2, y + 0.5); im.setMatrixAt(i, m4); });
+        nivel.add(im); descartar.push(im);
+      }
     }
 
     // dentro das casas da cidade: chão de ladrilho e teto
@@ -624,26 +645,28 @@ window.Mundo3D = (() => {
     }
 
     // paredes: uma "malha repetida" para cada tipo de parede (rápido no celular)
-    const porTipo = {};
+    const porTipo = {}, especiais = [];
     let pir = null;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = mapa[y][x];
       if (!t) continue;
       if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
+      const hb = hA(x, y);
+      if (t >= 5) especiais.push([x, y, hb]);
       if (t === 10) {
         // grade de ferro (sobe quando as alavancas estão certas)
-        const gr = new T.Group(); gr.position.set(x + 0.5, 0, y + 0.5);
+        const gr = new T.Group(); gr.position.set(x + 0.5, hb, y + 0.5);
         const solidoEm = (a, b) => { const v = (mapa[b] || [])[a]; return v >= 1 && v <= 4; };
         if (!(solidoEm(x - 1, y) || solidoEm(x + 1, y) || (mapa[y] || [])[x - 1] === 10 || (mapa[y] || [])[x + 1] === 10)) gr.rotation.y = Math.PI / 2;
         for (let i = 0; i < 6; i++) peca(caixa(0.05, ALTURA, 0.05), matFerro, -0.42 + i * 0.168, ALTURA / 2, 0, gr);
         for (const yy of [0.3, 0.8, 1.3]) peca(caixa(1, 0.05, 0.06), matFerro, 0, yy, 0, gr);
-        nivel.add(gr); blocos[x + ',' + y] = { grade: true, g: gr };
+        nivel.add(gr); blocos[x + ',' + y] = { grade: true, g: gr, hb };
         continue;
       }
       if (t === 11) {
         const texM = textura(telaMural(def.sequencia || ['sol', 'cobra', 'olho', 'ankh'])); descartar.push(texM);
         const mm = new T.MeshLambertMaterial({ map: texM, emissive: 0x1a1008 }); descartar.push(mm);
-        const m = new T.Mesh(caixa(1, ALTURA, 1), mm); m.position.set(x + 0.5, ALTURA / 2, y + 0.5); nivel.add(m);
+        const m = new T.Mesh(caixa(1, ALTURA, 1), mm); m.position.set(x + 0.5, hb + ALTURA / 2, y + 0.5); nivel.add(m);
         continue;
       }
       if (t >= 1 && t <= 4) (porTipo[t] = porTipo[t] || []).push([x, y]);
@@ -653,8 +676,8 @@ window.Mundo3D = (() => {
         const aoLongoX = solidoEm(x - 1, y) || solidoEm(x + 1, y);
         const pivo = new T.Group();
         const folha = new T.Mesh(caixa(1, ALTURA * 0.98, 0.1), matParede[t]);
-        if (aoLongoX) { pivo.position.set(x, 0, y + 0.5); folha.position.set(0.5, ALTURA * 0.49, 0); }
-        else { pivo.position.set(x + 0.5, 0, y); folha.rotation.y = Math.PI / 2; folha.position.set(0, ALTURA * 0.49, 0.5); }
+        if (aoLongoX) { pivo.position.set(x, hb, y + 0.5); folha.position.set(0.5, ALTURA * 0.49, 0); }
+        else { pivo.position.set(x + 0.5, hb, y); folha.rotation.y = Math.PI / 2; folha.position.set(0, ALTURA * 0.49, 0.5); }
         pivo.add(folha); nivel.add(pivo);
         // abre para o lado de dentro da casa (onde tem ",")
         const ch = (a, b) => (def.mapa[b] || '')[a];
@@ -662,14 +685,14 @@ window.Mundo3D = (() => {
         blocos[x + ',' + y] = { porta: true, pivo, giro: aoLongoX ? -dentroLado : dentroLado };
       } else {
         const m = new T.Mesh(geoParede, t === 7 && ceuAberto ? matEntrada : matParede[t]);
-        m.position.set(x + 0.5, ALTURA / 2, y + 0.5);
+        m.position.set(x + 0.5, hb + ALTURA / 2, y + 0.5); m.userData.hb = hb;
         nivel.add(m); blocos[x + ',' + y] = m;
         if (t === 7 && ceuAberto) { luzPortal.position.set(x + 0.5, 0.8, y + 1.2); }
         else if (t === 7) {
           portais.push(m);
-          luzPortal.position.set(x + 0.5, 0.8, y + 0.5);
+          luzPortal.position.set(x + 0.5, hb + 0.8, y + 0.5);
           const anel = new T.Mesh(forma('anel', () => new T.TorusGeometry(0.42, 0.03, 6, 24)), new T.MeshBasicMaterial({ color: 0x9ff8ff }));
-          anel.position.set(x + 0.5, ALTURA + 0.25, y + 0.5); anel.rotation.x = Math.PI / 2; nivel.add(anel); portais.push(anel);
+          anel.position.set(x + 0.5, hb + ALTURA + 0.25, y + 0.5); anel.userData.hb = hb; anel.rotation.x = Math.PI / 2; nivel.add(anel); portais.push(anel);
         }
       }
     }
@@ -691,24 +714,23 @@ window.Mundo3D = (() => {
       const b = brilho(0xffd070, 3, 0.35); b.position.set(cx, degrau * k + larg * 1.2, cz); nivel.add(b);
     }
     const mat = new T.Matrix4();
-    const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : ALTURA);
+    const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : PAREDE);
     for (const t in porTipo) {
       const lista = porTipo[t], alt = altDe(t);
       const im = new T.InstancedMesh(geoAltura(alt), matParede[t], lista.length);
       lista.forEach(([x, y], i) => { mat.makeTranslation(x + 0.5, alt / 2, y + 0.5); im.setMatrixAt(i, mat); });
       nivel.add(im); descartar.push(im);
     }
-    // em cima de portas e passagens numa parede alta: uma viga de pedra
-    for (const k in blocos) {
-      const [x, y] = k.split(',').map(Number);
-      let alto = ALTURA, tipoViz = 1;
+    // em cima de portas e passagens numa parede alta: uma viga de pedra (e pedra embaixo, se estiver num andar alto)
+    for (const [x, y, hb] of especiais) {
+      let alto = 0, tipoViz = 1;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const v = (mapa[y + dy] || [])[x + dx];
         if (v >= 1 && v <= 4 && altDe(v) > alto) { alto = altDe(v); tipoViz = v; }
       }
-      if (alto > ALTURA) {
-        const viga = new T.Mesh(geoAltura(alto - ALTURA), matParede[tipoViz]);
-        viga.position.set(x + 0.5, ALTURA + (alto - ALTURA) / 2, y + 0.5); nivel.add(viga);
+      if (alto > hb + ALTURA + 0.01) {
+        const viga = new T.Mesh(geoAltura(alto - hb - ALTURA), matParede[tipoViz]);
+        viga.position.set(x + 0.5, hb + ALTURA + (alto - hb - ALTURA) / 2, y + 0.5); nivel.add(viga);
       }
     }
 
@@ -719,7 +741,7 @@ window.Mundo3D = (() => {
       for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
         if (!solidoNa(x + dx, y + dy)) continue;
         const px = x + 0.5 + dx * 0.44, pz = y + 0.5 + dy * 0.44;
-        tochas.push({ x: px - dx * 0.15, z: pz - dy * 0.15, px, pz, dx, dy, fx: px - dx * 0.05, fz: pz - dy * 0.05, fase: (x * 3 + y) % 7 });
+        tochas.push({ h: hA(x, y), x: px - dx * 0.15, z: pz - dy * 0.15, px, pz, dx, dy, fx: px - dx * 0.05, fz: pz - dy * 0.05, fase: (x * 3 + y) % 7 });
         break;
       }
     }
@@ -729,8 +751,8 @@ window.Mundo3D = (() => {
       const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), um = new T.Vector3(1, 1, 1), ps = new T.Vector3();
       const pos = new Float32Array(tochas.length * 3);
       tochas.forEach((t, i) => {
-        e.set(t.dy * 0.4, 0, -t.dx * 0.4); q.setFromEuler(e); ps.set(t.px, ALTURA * 0.58, t.pz); m4.compose(ps, q, um); cabos.setMatrixAt(i, m4);
-        pos.set([t.fx, ALTURA * 0.58 + 0.17, t.fz], i * 3);
+        e.set(t.dy * 0.4, 0, -t.dx * 0.4); q.setFromEuler(e); ps.set(t.px, t.h + ALTURA * 0.58, t.pz); m4.compose(ps, q, um); cabos.setMatrixAt(i, m4);
+        pos.set([t.fx, t.h + ALTURA * 0.58 + 0.17, t.fz], i * 3);
       });
       const gch = new T.BufferGeometry(); gch.setAttribute('position', new T.BufferAttribute(pos, 3));
       const mch = new T.PointsMaterial({ map: texChamaQ, size: 0.34, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
@@ -739,7 +761,7 @@ window.Mundo3D = (() => {
     } else chamas = null;
 
     for (const b of ents.baus) {
-      const g = new T.Group(); g.position.set(b.x, 0, b.y);
+      const g = new T.Group(); g.position.set(b.x, hA(b.x, b.y), b.y);
       // vira a frente do baú para um lado livre
       const livreEm = (a, c) => !(mapa[c] || [])[a];
       const lados = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
@@ -757,7 +779,7 @@ window.Mundo3D = (() => {
     }
     const centroAlav = ents.alavancas.length ? ents.alavancas.reduce((a, l) => [a[0] + l.x / ents.alavancas.length, a[1] + l.y / ents.alavancas.length], [0, 0]) : [0, 0];
     for (const z of ents.sarcofagos) {
-      const g = new T.Group(); g.position.set(z.x - z.frente[0] * 0.15, 0, z.y - z.frente[1] * 0.15);
+      const g = new T.Group(); g.position.set(z.x - z.frente[0] * 0.15, hA(z.x, z.y), z.y - z.frente[1] * 0.15);
       g.rotation.y = Math.atan2(z.frente[0], z.frente[1]);
       peca(caixa(0.56, 1.2, 0.36), matSarcofago, 0, 0.6, -0.04, g);
       peca(caixa(0.44, 1.08, 0.02), PRETO, 0, 0.6, 0.141, g);
@@ -772,15 +794,16 @@ window.Mundo3D = (() => {
       const bases = new T.InstancedMesh(new T.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), matBuracos, n);
       const cones = new T.InstancedMesh(new T.ConeGeometry(0.045, 0.5, 5), METAL, n * 9);
       const m4 = new T.Matrix4();
-      ents.espinhos.forEach((e, i) => { m4.makeTranslation(e.x, 0.006, e.y); bases.setMatrixAt(i, m4); });
+      ents.espinhos.forEach((e, i) => { e.h = hA(e.x, e.y); m4.makeTranslation(e.x, e.h + 0.006, e.y); bases.setMatrixAt(i, m4); });
       nivel.add(bases, cones); descartar.push(bases, cones, bases.geometry, cones.geometry);
       espinhosMalha = { cones, lista: ents.espinhos };
     } else espinhosMalha = null;
     for (const p of ents.placas) {
-      const m = new T.Mesh(caixa(0.7, 0.05, 0.7), matPlaca); m.position.set(p.x, 0.025, p.y); nivel.add(m); p.modelo = m;
+      p.h = hA(p.x, p.y);
+      const m = new T.Mesh(caixa(0.7, 0.05, 0.7), matPlaca); m.position.set(p.x, p.h + 0.025, p.y); nivel.add(m); p.modelo = m;
     }
     for (const l of ents.alavancas) {
-      const g = new T.Group(); g.position.set(l.x, 0, l.y);
+      const g = new T.Group(); g.position.set(l.x, hA(l.x, l.y), l.y);
       g.rotation.y = Math.atan2(centroAlav[0] - l.x, centroAlav[1] - l.y);
       peca(caixa(0.36, 0.6, 0.24), matPedraLisa, 0, 0.3, 0, g);
       peca(caixa(0.3, 0.3, 0.01), matsSimbolo[l.simbolo], 0, 0.36, 0.125, g);
@@ -794,18 +817,20 @@ window.Mundo3D = (() => {
     for (const it of ents.itens) addItem(it);
     for (const q of ents.pedras) {
       const p = new T.Mesh(caixa(0.4, 0.85, 0.4), matPedra);
-      p.position.set(q.x, 0.425, q.y); nivel.add(p); q.modelo = p;
-      const b = brilho(0xffd040, 0.6, 0.5); b.position.set(q.x, 1.0, q.y); nivel.add(b); q.brilho = b;
+      const hq = hA(q.x, q.y);
+      p.position.set(q.x, hq + 0.425, q.y); nivel.add(p); q.modelo = p;
+      const b = brilho(0xffd040, 0.6, 0.5); b.position.set(q.x, hq + 1.0, q.y); nivel.add(b); q.brilho = b;
     }
     tempoLuzes = 0;
   }
 
-  function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, 0, m.y); nivel.add(mod.g); m.modelo = mod; }
+  function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, m.z || 0, m.y); nivel.add(mod.g); m.modelo = mod; }
   function addItem(it) {
-    const mod = criarItem(it); mod.g.position.set(it.x, 0.35, it.y); nivel.add(mod.g); it.modelo = mod;
-    mod.sombra = sombra(0.45); mod.sombra.position.set(it.x, 0.012, it.y); nivel.add(mod.sombra);
+    it.h = hA(it.x, it.y);
+    const mod = criarItem(it); mod.g.position.set(it.x, it.h + 0.35, it.y); nivel.add(mod.g); it.modelo = mod;
+    mod.sombra = sombra(0.45); mod.sombra.position.set(it.x, it.h + 0.012, it.y); nivel.add(mod.sombra);
   }
-  function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, 0.55, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
+  function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, t.alt === undefined ? 0.55 : t.alt, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
   function remover(e) { if (e.modelo) { (e.modelo.g || e.modelo).removeFromParent(); if (e.modelo.sombra) e.modelo.sombra.removeFromParent(); e.modelo = null; } }
   function pedraUsada(q) { q.modelo.material = matPedraUsada; q.brilho.visible = false; }
   function abrirBloco(x, y) {
@@ -817,14 +842,14 @@ window.Mundo3D = (() => {
     if (!z.modelo) return;
     z.modelo.t = 0;
     const p = brilho(0xb09070, 0.5, 0.8); p.material.blending = T.NormalBlending;
-    p.position.set(z.x + z.frente[0] * 0.4, 0.6, z.y + z.frente[1] * 0.4); nivel.add(p); efeitos.push({ s: p, t: 0, lento: true });
+    p.position.set(z.x + z.frente[0] * 0.4, hA(z.x, z.y) + 0.6, z.y + z.frente[1] * 0.4); nivel.add(p); efeitos.push({ s: p, t: 0, lento: true });
   }
   let efeitos = [], tempoClarao = 0;
   // tiro da pistola: clarão e poeira onde a bala bateu
-  function disparo(x, y, acertou, olhar) {
+  function disparo(x, y, acertou, olhar, zRef, chaoAlvo) {
     tempoClarao = 0.07;
     const d = Math.hypot(x - cam.position.x, y - cam.position.z);
-    const alt = acertou ? 0.6 : Math.max(0.05, Math.min(ALTURA - 0.05, OLHO + Math.tan(olhar || 0) * d));
+    const alt = acertou ? (zRef || 0) + 0.6 : Math.max((chaoAlvo || 0) + 0.05, Math.min(PAREDE - 0.05, cam.position.y + Math.tan(olhar || 0) * d));
     const p = brilho(acertou ? 0xfff0d0 : 0xc0a070, 0.15, 0.9); p.material.blending = T.NormalBlending;
     p.position.set(x, alt, y); nivel.add(p); efeitos.push({ s: p, t: 0 });
   }
@@ -838,7 +863,7 @@ window.Mundo3D = (() => {
     for (const p of pecas) {
       cena.attach(p);
       p.material.transparent = true;
-      detritos.push({ m: p, vx: (Math.random() - 0.5) * 1.6, vy: Math.random() * 1.8, vz: (Math.random() - 0.5) * 1.6, rx: (Math.random() - 0.5) * 8, rz: (Math.random() - 0.5) * 8, t: 0 });
+      detritos.push({ chao: m.z || 0, m: p, vx: (Math.random() - 0.5) * 1.6, vy: Math.random() * 1.8, vz: (Math.random() - 0.5) * 1.6, rx: (Math.random() - 0.5) * 8, rz: (Math.random() - 0.5) * 8, t: 0 });
     }
     mod.g.removeFromParent(); m.modelo = null;
   }
@@ -850,12 +875,12 @@ window.Mundo3D = (() => {
     const seg = tempo / 1000;
     // câmera
     const bob = jogando ? Math.sin(J.passo) * 0.025 : 0;
-    cam.position.set(J.x, OLHO + bob, J.y);
+    cam.position.set(J.x, (J.z || 0) + OLHO + bob, J.y);
     cam.rotation.set((J.olhar || 0) + (J.coice || 0) * 0.035, -J.a - Math.PI / 2, 0);
     const fovAlvo = J.mirando ? fovBase * 0.5 : fovBase;
     if (Math.abs(cam.fov - fovAlvo) > 0.1) { cam.fov += (fovAlvo - cam.fov) * Math.min(1, (dt || 0.016) * 12); cam.updateProjectionMatrix(); }
     ceu.position.copy(cam.position);
-    luzJogador.position.set(J.x, OLHO + 0.1, J.y);
+    luzJogador.position.set(J.x, cam.position.y + 0.1, J.y);
     sol.target.position.set(J.x, 0, J.y); sol.position.set(J.x - 6, 5, J.y + 3);
     // noite: na cidade o céu escurece aos poucos
     if (base) {
@@ -893,7 +918,7 @@ window.Mundo3D = (() => {
       pp.setXYZ(i, x, y, z);
     }
     pp.needsUpdate = true;
-    poeira.position.set(Math.floor(J.x / 8) * 8, OLHO, Math.floor(J.y / 8) * 8);
+    poeira.position.set(Math.floor(J.x / 8) * 8, cam.position.y, Math.floor(J.y / 8) * 8);
     // sarcófagos abrindo
     for (const z of (s.sarcofagos || [])) {
       const md = z.modelo; if (!md || md.t < 0 || md.t > 1) continue;
@@ -903,12 +928,12 @@ window.Mundo3D = (() => {
     if (espinhosMalha) {
       const m4 = new T.Matrix4();
       espinhosMalha.lista.forEach((e, i) => {
-        const y = -0.27 + e.altura * 0.5 + (e.altura > 0.05 && e.altura < 0.2 ? Math.sin(seg * 60) * 0.01 : 0);
+        const y = e.h - 0.27 + e.altura * 0.5 + (e.altura > 0.05 && e.altura < 0.2 ? Math.sin(seg * 60) * 0.01 : 0);
         for (let k = 0; k < 9; k++) { m4.makeTranslation(e.x - 0.3 + (k % 3) * 0.3, y, e.y - 0.3 + Math.floor(k / 3) * 0.3); espinhosMalha.cones.setMatrixAt(i * 9 + k, m4); }
       });
       espinhosMalha.cones.instanceMatrix.needsUpdate = true;
     }
-    for (const p of (s.placas || [])) if (p.modelo) p.modelo.position.y = p.baixa ? 0.006 : 0.025;
+    for (const p of (s.placas || [])) if (p.modelo) p.modelo.position.y = p.h + (p.baixa ? 0.006 : 0.025);
     for (const l of (s.alavancas || [])) {
       const md = l.modelo; if (!md) continue;
       const alvo = l.puxada ? 0.8 : -0.7;
@@ -927,7 +952,7 @@ window.Mundo3D = (() => {
     for (const m of monstros) {
       const mod = m.modelo; if (!mod) continue;
       if (m.morrendo) { desmontar(m); continue; }
-      mod.g.position.set(m.x, 0, m.y);
+      mod.g.position.set(m.x, m.z || 0, m.y);
       mod.g.rotation.y = Math.atan2(J.x - m.x, J.y - m.y);
       const passo = Math.sin(m.anim * 1.6);
       const balanco = mod.tipo === 'esq' ? 0.6 : 0.35;
@@ -951,7 +976,7 @@ window.Mundo3D = (() => {
       const d = detritos[i];
       d.t += dt; d.vy -= 9 * dt;
       d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt;
-      if (d.m.position.y < 0.03) { d.m.position.y = 0.03; d.vy *= -0.3; d.vx *= 0.6; d.vz *= 0.6; d.rx *= 0.6; d.rz *= 0.6; }
+      if (d.m.position.y < d.chao + 0.03) { d.m.position.y = d.chao + 0.03; d.vy *= -0.3; d.vx *= 0.6; d.vz *= 0.6; d.rx *= 0.6; d.rz *= 0.6; }
       d.m.rotation.x += d.rx * dt; d.m.rotation.z += d.rz * dt;
       if (d.t > 1.2) d.m.material.opacity = Math.max(0, 1 - (d.t - 1.2) / 0.8);
       if (d.t > 2) { cena.remove(d.m); d.m.material.dispose(); detritos.splice(i, 1); }
@@ -959,7 +984,7 @@ window.Mundo3D = (() => {
     // objetos
     for (const it of itens) {
       const mod = it.modelo; if (!mod) continue;
-      mod.g.position.y = 0.38 + Math.sin(seg * 2.2 + it.x) * 0.06;
+      mod.g.position.y = (it.h || 0) + 0.38 + Math.sin(seg * 2.2 + it.x) * 0.06;
       mod.dentro.rotation.y = seg * 1.6 + it.y;
     }
     for (const q of pedras) if (q.brilho && q.brilho.visible) q.brilho.material.opacity = 0.35 + Math.sin(seg * 4) * 0.2;
@@ -967,9 +992,9 @@ window.Mundo3D = (() => {
     let li = 0;
     for (const t of tiros) {
       if (!t.modelo) continue;
-      t.modelo.position.set(t.x, 0.55, t.y);
+      t.modelo.position.set(t.x, t.alt === undefined ? 0.55 : t.alt, t.y);
       if ((t.tipo === 'fogo' || t.tipo === 'raio') && li < luzesTiro.length) {
-        const l = luzesTiro[li++]; l.position.set(t.x, 0.6, t.y);
+        const l = luzesTiro[li++]; l.position.set(t.x, (t.alt || 0.55) + 0.05, t.y);
         l.color.setHex(t.tipo === 'fogo' ? 0xff7020 : 0x60ff80); l.intensity = 1.2;
       }
     }
@@ -978,14 +1003,14 @@ window.Mundo3D = (() => {
     for (let i = animandoBlocos.length - 1; i >= 0; i--) {
       const b = animandoBlocos[i];
       b.v = Math.min(1, b.v + dt * 2.2);
-      if (b.m.grade) { b.m.g.position.y = b.v * ALTURA * 0.95; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
+      if (b.m.grade) { b.m.g.position.y = b.m.hb + b.v * ALTURA * 0.95; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
       if (b.m.porta) { b.m.pivo.rotation.y = b.m.giro * (1 - (1 - b.v) ** 2) * Math.PI / 2; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
-      b.m.position.y = ALTURA / 2 - b.v * ALTURA;
+      b.m.position.y = (b.m.userData.hb || 0) + ALTURA / 2 - b.v * ALTURA;
       if (b.v >= 1) { b.m.removeFromParent(); animandoBlocos.splice(i, 1); }
     }
     // portal
     texParede[7].offset.x = seg * 0.25; texParede[7].offset.y = Math.sin(seg) * 0.1;
-    for (const p of portais) if (p.geometry.type === 'TorusGeometry') { p.position.y = ALTURA + 0.2 + Math.sin(seg * 2) * 0.08; p.rotation.z = seg; }
+    for (const p of portais) if (p.geometry.type === 'TorusGeometry') { p.position.y = (p.userData.hb || 0) + ALTURA + 0.2 + Math.sin(seg * 2) * 0.08; p.rotation.z = seg; }
     luzPortal.intensity = 3.5 + Math.sin(seg * 3) * 0.8;
     // tochas: as 4 mais perto do jogador ganham luz de verdade
     tempoLuzes -= dt;
@@ -996,7 +1021,7 @@ window.Mundo3D = (() => {
     luzesTocha.forEach((l, i) => {
       const t = tochas[i];
       if (!t) { l.intensity = 0; return; }
-      l.position.set(t.x, ALTURA * 0.62, t.z);
+      l.position.set(t.x, t.h + ALTURA * 0.62, t.z);
       l.intensity = 1.9 + Math.sin(seg * 9 + t.fase) * 0.35 + Math.sin(seg * 23 + t.fase * 2) * 0.2;
     });
     if (chamas) chamas.material.size = 0.34 * (1 + Math.sin(seg * 11) * 0.06 + Math.sin(seg * 23) * 0.04);

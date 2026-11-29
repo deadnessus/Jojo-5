@@ -95,6 +95,14 @@ const NIVEIS = [
     angulo: -Math.PI / 2,
     quiz: { dificil: true, seguidas: 2 },
     monstroDoSarcofago: 'm',
+    // a pirâmide é alta por dentro: você entra embaixo e sobe a escadaria até o andar dos desafios
+    alturaParede: 4.2,
+    degraus: [
+      [0, 0, 39, 33, 2.4],                     // andar de cima (quase tudo)
+      [14, 31, 25, 32, 0],                     // chão da entrada, lá embaixo
+      [17, 30, 22, 30, 0.4], [17, 29, 22, 29, 0.8], [17, 28, 22, 28, 1.2],
+      [17, 27, 22, 27, 1.6], [17, 26, 22, 26, 2.0],   // a escadaria
+    ],
     alavancas: ['sol', 'cobra', 'olho', 'ankh'],
     sequencia: ['olho', 'sol', 'ankh', 'cobra'],
     armas: ['cajado'],
@@ -146,6 +154,7 @@ const NIVEIS = [
     angulo: 0,
     quiz: { dificil: true, seguidas: 2 },
     monstroDoSarcofago: 's',
+    alturaParede: 2.6,
     armas: [],
     artefatos: [],
     mapa: [

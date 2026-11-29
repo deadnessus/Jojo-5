@@ -82,6 +82,7 @@ html, body {
 #btn-atacar { width: 92px; height: 92px; right: 26px; bottom: 80px; font-size: 40px; }
 #btn-trocar-arma { width: 62px; height: 62px; right: 130px; bottom: 60px; }
 #btn-mirar { width: 62px; height: 62px; right: 42px; bottom: 186px; }
+#btn-pular { width: 70px; height: 70px; right: 128px; bottom: 140px; }
 #btn-mirar.ligado { background: rgba(200,40,20,0.75); border-color: #ffd36a; }
 #botoes-topo { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
 #botoes-topo button.ligado { background: rgba(230,180,40,0.85); border-color: #fff3c0; }
@@ -136,4 +137,5 @@ h3 { margin: 4px 0; color: #ffcf6a; }
   #btn-atacar { bottom: 56px; }
   #joy-base { bottom: 50px; }
   #btn-mirar { bottom: 152px; right: 40px; width: 54px; height: 54px; }
+  #btn-pular { bottom: 118px; right: 118px; width: 58px; height: 58px; }
 }
