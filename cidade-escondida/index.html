@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Cidade Escondida</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="jogo">
+  <canvas id="tela"></canvas>
+  <div id="dano"></div>
+  <div id="mira"></div>
+
+  <div id="hud" class="escondido">
+    <div class="hud-bloco" id="hud-vida">
+      <span class="hud-rotulo">Vida</span>
+      <div class="barra"><div id="barra-vida"></div></div>
+    </div>
+    <div class="hud-bloco" id="hud-arma">
+      <span id="nome-arma">Adaga</span>
+      <span id="municao"></span>
+    </div>
+    <div class="hud-bloco" id="hud-artefatos">
+      <span id="artefatos">🏺 0/3</span>
+      <span id="chave" class="escondido">🗝️</span>
+    </div>
+  </div>
+
+  <canvas id="mapa" width="120" height="120" class="escondido"></canvas>
+  <div id="aviso"></div>
+
+  <div id="toque" class="escondido">
+    <div id="joy-base"><div id="joy-pino"></div></div>
+    <button id="btn-atacar" type="button" aria-label="Atacar">⚔️</button>
+    <button id="btn-trocar-arma" type="button" aria-label="Trocar arma">🔄</button>
+  </div>
+  <div id="botoes-topo" class="escondido">
+    <button id="btn-mapa" type="button" aria-label="Mapa">🗺️</button>
+    <button id="btn-pausar" type="button" aria-label="Pausar">⏸️</button>
+  </div>
+
+  <!-- Telas -->
+  <section id="tela-inicio" class="painel">
+    <div class="cartao">
+      <h1>A Cidade<br>Escondida</h1>
+      <p class="sub">Uma cidade perdida no deserto guarda um templo cheio de tesouros… e de esqueletos e múmias!</p>
+      <button id="btn-jogar" class="grande" type="button">Jogar</button>
+      <button id="btn-como-jogar" type="button">Como jogar</button>
+      <p id="dica-girar" class="dica">Dica: deite o celular para ver melhor.</p>
+    </div>
+  </section>
+
+  <section id="tela-como-jogar" class="painel escondido">
+    <div class="cartao">
+      <h2>Como jogar</h2>
+      <div class="colunas">
+        <div>
+          <h3>💻 Computador</h3>
+          <p><b>W A S D</b> ou <b>setas</b>: andar<br>
+          <b>Mouse</b>: olhar (clique na tela)<br>
+          <b>Clique</b> ou <b>Espaço</b>: atacar<br>
+          <b>1 2 3 4</b> ou <b>Q</b>: trocar arma<br>
+          <b>M</b>: mapa &nbsp; <b>P</b>: pausar</p>
+        </div>
+        <div>
+          <h3>📱 Celular</h3>
+          <p><b>Lado esquerdo</b>: arraste para andar e virar<br>
+          <b>Lado direito</b>: arraste para olhar<br>
+          <b>⚔️</b>: atacar &nbsp; <b>🔄</b>: trocar arma</p>
+        </div>
+      </div>
+      <p>Pegue <b>armas</b>: espada, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
+      <button id="btn-voltar-inicio" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <section id="tela-fase" class="painel escondido">
+    <div class="cartao">
+      <p class="sub" id="fase-numero">Fase 1</p>
+      <h2 id="fase-nome">A Cidade Escondida</h2>
+      <p id="fase-objetivo"></p>
+      <button id="btn-comecar-fase" class="grande" type="button">Começar</button>
+    </div>
+  </section>
+
+  <section id="tela-pausa" class="painel escondido">
+    <div class="cartao">
+      <h2>Pausado</h2>
+      <button id="btn-continuar" class="grande" type="button">Continuar</button>
+      <button id="btn-som" type="button">Som: ligado</button>
+      <button id="btn-recomecar-fase" type="button">Recomeçar fase</button>
+      <button id="btn-menu" type="button">Menu inicial</button>
+    </div>
+  </section>
+
+  <section id="tela-derrota" class="painel escondido">
+    <div class="cartao">
+      <h2>Você caiu!</h2>
+      <p>Os monstros do templo foram mais fortes desta vez.</p>
+      <button id="btn-tentar-de-novo" class="grande" type="button">Tentar de novo</button>
+      <button id="btn-menu-derrota" type="button">Menu inicial</button>
+    </div>
+  </section>
+
+  <section id="tela-vitoria" class="painel escondido">
+    <div class="cartao">
+      <h2>Você venceu! 👑</h2>
+      <p>Você encontrou todos os tesouros da Cidade Escondida e derrotou o Faraó Múmia!</p>
+      <p id="estatisticas"></p>
+      <button id="btn-jogar-de-novo" class="grande" type="button">Jogar de novo</button>
+    </div>
+  </section>
+</div>
+<script src="niveis.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
