@@ -19,11 +19,11 @@
   };
   const ARMAS = {
     adaga: { nome: 'Adaga', dano: 1, alcance: 1.25, espera: 0.42, cone: 0.45 },
-    espada: { nome: 'Espada Antiga', dano: 2, alcance: 1.6, espera: 0.55, cone: 0.7 },
+    pistola: { nome: 'Pistola', dano: 2, espera: 0.36, municao: 'balas', instantaneo: true },
     arco: { nome: 'Arco', dano: 2, espera: 0.6, municao: 'flechas', tiro: 'flecha', veloc: 13 },
     cajado: { nome: 'Cajado do Sol', dano: 4, espera: 0.75, municao: 'cristais', tiro: 'fogo', veloc: 8 },
   };
-  const ORDEM_ARMAS = ['adaga', 'espada', 'arco', 'cajado'];
+  const ORDEM_ARMAS = ['adaga', 'pistola', 'arco', 'cajado'];
   const MONSTROS = {
     s: { tipo: 'esq', vida: 3, veloc: 1.7, dano: 8, espera: 1.0, escala: 0.95 },
     m: { tipo: 'mum', vida: 6, veloc: 0.95, dano: 12, espera: 1.3, escala: 1.0 },
@@ -74,17 +74,23 @@
     vazio: () => tom(120, 0.08, 'square', 0.1),
     portal: () => { tom(200, 0.9, 'sine', 0.2, 1200); tom(300, 0.9, 'triangle', 0.1, 1800); },
     alerta: () => tom(90, 0.4, 'sawtooth', 0.1, 140),
+    tiro: () => { chiado(0.25, 0.5, 1800, 'lowpass', 200); tom(110, 0.18, 'square', 0.2, 40); chiado(0.05, 0.3, 4000, 'highpass'); },
+    ricochete: () => chiado(0.08, 0.12, 3000, 'bandpass', 5000),
+    bau: () => { chiado(0.35, 0.25, 500, 'bandpass', 250); tom(180, 0.3, 'triangle', 0.1, 120); [784, 988, 1175, 1568].forEach((f, i) => tom(f, 0.2, 'triangle', 0.16, null, 0.25 + i * 0.08)); },
+    lanterna: () => tom(1800, 0.04, 'square', 0.08),
+    passo: grama => chiado(0.07, grama ? 0.05 : 0.07, grama ? 1400 : 700, grama ? 'highpass' : 'bandpass'),
     vitoria: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tom(f, 0.3, 'triangle', 0.2, null, i * 0.15)); },
   };
 
   // ------------------------------------------------------------------ Estado do jogo
   let estado = 'inicio'; // inicio, fase, jogando, pausa, derrota, vitoria
   let nivelAtual = 0, mapa = [], mapaW = 0, mapaH = 0, visto = [];
-  let monstros = [], itens = [], tiros = [], pedrasQuiz = [];
+  let monstros = [], itens = [], tiros = [], pedrasQuiz = [], baus = [];
+  let tempoFase = 0, avisouNoite = false, passoAntes = 0;
   let quizAtual = null, filaPerguntas = [], quizCertos = 0, quizFeitos = 0, quizCertosNivel = 0;
   let def = null, nevR = 0, nevG = 0, nevB = 0;
   let tempoVisto = 0;
-  const J = { mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
+  const J = { lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
   let tempoTotal = 0, derrotados = 0, artefatosTotal = 0;
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
@@ -94,8 +100,8 @@
 
   function inventarioInicial() {
     J.vida = 100; J.arma = 'adaga';
-    J.tem = { adaga: true, espada: false, arco: false, cajado: false };
-    J.mun = { flechas: 0, cristais: 0 };
+    J.tem = { adaga: true, pistola: false, arco: false, cajado: false };
+    J.mun = { balas: 0, flechas: 0, cristais: 0 };
     tempoTotal = 0; derrotados = 0; artefatosTotal = 0; quizCertos = 0; quizFeitos = 0;
   }
   function guardarInventario() {
@@ -111,7 +117,8 @@
     nivelAtual = i; def = NIVEIS[i];
     [nevR, nevG, nevB] = def.nevoa;
     mapaH = def.mapa.length; mapaW = def.mapa[0].length;
-    mapa = []; visto = []; monstros = []; itens = []; tiros = []; pedrasQuiz = [];
+    mapa = []; visto = []; monstros = []; itens = []; tiros = []; pedrasQuiz = []; baus = [];
+    tempoFase = 0; avisouNoite = false;
     let ia = 0, iw = 0;
     J.chave = false; J.artefatos = 0; J.precisa = def.artefatos.length; chefeChamouAjuda = false;
     for (let y = 0; y < mapaH; y++) {
@@ -132,11 +139,13 @@
         else if (ch === 'f') itens.push({ x: cx, y: cy, tipo: 'flechas', nome: 'flechas' });
         else if (ch === 'c') itens.push({ x: cx, y: cy, tipo: 'cristais', nome: 'cristais' });
         else if (ch === 'Q') pedrasQuiz.push({ x: cx, y: cy, usada: false, pronta: true, espera: 0 });
+        else if (ch === 'b') baus.push({ x: cx, y: cy, aberto: false });
+        else if (ch === 'p') itens.push({ x: cx, y: cy, tipo: 'balas', nome: 'balas' });
         else if (ch === 'k') itens.push({ x: cx, y: cy, tipo: 'chave', nome: 'chave' });
       }
     }
     J.espera = 0; J.anim = 0; J.dor = 0; J.olhar = 0; tempoVisto = 0;
-    M.carregarNivel(def, mapa, { monstros, itens, pedras: pedrasQuiz });
+    M.carregarNivel(def, mapa, { monstros, itens, pedras: pedrasQuiz, baus });
   }
 
   // ------------------------------------------------------------------ Mundo
@@ -151,6 +160,7 @@
   function podeAndar(x, y) {
     if (!livre(x, y, 0.25)) return false;
     for (const q of pedrasQuiz) if (Math.hypot(q.x - x, q.y - y) < 0.5) return false;
+    for (const b of baus) if (Math.hypot(b.x - x, b.y - y) < 0.55) return false;
     return true;
   }
   function enxerga(x1, y1, x2, y2) {
@@ -175,6 +185,7 @@
       if (e.code === 'KeyQ' || e.code === 'Tab') { trocarArma(); e.preventDefault(); }
       if (e.code === 'KeyM') alternarMapa();
       if (e.code === 'KeyE') alternarMira();
+      if (e.code === 'KeyF' || e.code === 'KeyL') alternarLanterna();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
     else if (estado === 'quiz') {
@@ -267,6 +278,14 @@
   const btnMirar = document.getElementById('btn-mirar');
   btnMirar.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); alternarMira(); }, { passive: false });
   btnMirar.addEventListener('click', () => { if (!usouToque) alternarMira(); });
+  function alternarLanterna() {
+    if (estado !== 'jogando') return;
+    J.lanterna = !J.lanterna; sons.lanterna();
+    document.getElementById('btn-lanterna').classList.toggle('ligado', J.lanterna);
+  }
+  const btnLanterna = document.getElementById('btn-lanterna');
+  btnLanterna.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); alternarLanterna(); }, { passive: false });
+  btnLanterna.addEventListener('click', () => { if (!usouToque) alternarLanterna(); });
   function alternarMapa() { mostrarMapa = !mostrarMapa; atualizarVisibilidade(); }
 
   // ------------------------------------------------------------------ Ações
@@ -275,10 +294,11 @@
     const A = ARMAS[J.arma];
     if (A.municao) {
       if (J.mun[A.municao] <= 0) {
-        sons.vazio(); avisar(A.municao === 'flechas' ? 'Acabaram as flechas!' : 'Acabaram os cristais!', 1.4);
-        J.arma = J.tem.espada ? 'espada' : 'adaga'; J.espera = 0.3; return;
+        sons.vazio(); avisar({ flechas: 'Acabaram as flechas!', cristais: 'Acabaram os cristais!', balas: 'Acabaram as balas! Procure baús.' }[A.municao], 1.6);
+        J.arma = 'adaga'; J.espera = 0.3; return;
       }
       J.mun[A.municao]--;
+      if (A.instantaneo) { disparar(A); J.espera = A.espera; J.anim = A.espera; return; }
       const dx = Math.cos(J.a), dy = Math.sin(J.a);
       const t = { x: J.x + dx * 0.3, y: J.y + dy * 0.3, dx, dy, v: A.veloc, dano: A.dano, meu: true, tipo: A.tiro, vida: 3 };
       tiros.push(t); M.addTiro(t);
@@ -298,6 +318,27 @@
       if (acertou) sons.acerto();
     }
     J.espera = A.espera; J.anim = A.espera;
+  }
+
+  // A pistola acerta na hora o primeiro monstro na frente da mira (ou a parede)
+  function disparar(A) {
+    const cx = Math.cos(J.a), cy = Math.sin(J.a);
+    let alvo = null, melhor = 99;
+    for (const m of monstros) {
+      if (m.morrendo) continue;
+      const dx = m.x - J.x, dy = m.y - J.y, t = dx * cx + dy * cy;
+      if (t <= 0 || t > 25) continue;
+      const lado = Math.abs(dx * cy - dy * cx);
+      if (lado < (m.chefe ? 0.55 : 0.33) && t < melhor && enxerga(J.x, J.y, m.x, m.y)) { melhor = t; alvo = m; }
+    }
+    let hx, hy;
+    if (alvo) { hx = J.x + cx * (melhor - 0.25); hy = J.y + cy * (melhor - 0.25); ferir(alvo, A.dano, cx, cy); sons.acerto(); }
+    else {
+      let t = 0.2; while (t < 30 && !solido(J.x + cx * t, J.y + cy * t)) t += 0.04;
+      hx = J.x + cx * (t - 0.04); hy = J.y + cy * (t - 0.04); sons.ricochete();
+    }
+    sons.tiro(); J.coice = 1;
+    M.disparo(hx, hy, !!alvo, J.olhar);
   }
 
   function ferir(m, dano, nx, ny) {
@@ -338,15 +379,34 @@
     } else if (it.tipo === 'arma') {
       J.tem[it.nome] = true; J.arma = it.nome; sons.tesouro();
       if (it.nome === 'arco') J.mun.flechas += 12;
+      if (it.nome === 'pistola') J.mun.balas += 18;
       if (it.nome === 'cajado') J.mun.cristais += 8;
       avisar(`Você pegou: ${ARMAS[it.nome].nome}!`, 2.5);
     } else if (it.tipo === 'pocao') {
       if (J.vida >= 100) return false;
       J.vida = Math.min(100, J.vida + 30); sons.item(); avisar('+30 de vida', 1.2);
     } else if (it.tipo === 'flechas') { J.mun.flechas += 8; sons.item(); avisar('+8 flechas', 1.2); }
+    else if (it.tipo === 'balas') { J.mun.balas += 10; sons.item(); avisar('+10 balas', 1.2); }
     else if (it.tipo === 'cristais') { J.mun.cristais += 5; sons.item(); avisar('+5 cristais do sol', 1.2); }
     else if (it.tipo === 'chave') { J.chave = true; sons.tesouro(); avisar('Você pegou a Chave do Templo!', 2.5); }
     return true;
+  }
+
+  // Baús: abrem quando você chega perto e dão dois prêmios
+  function abrirBau(b) {
+    b.aberto = true; M.abrirBau(b); sons.bau();
+    const opcoes = [];
+    if (J.vida < 100) opcoes.push(['+30 de vida', () => { J.vida = Math.min(100, J.vida + 30); }]);
+    opcoes.push(['+12 balas', () => { J.mun.balas += 12; }]);
+    if (J.tem.arco || nivelAtual === 0) opcoes.push(['+8 flechas', () => { J.mun.flechas += 8; }]);
+    if (J.tem.cajado || nivelAtual > 0) opcoes.push(['+5 cristais do sol', () => { J.mun.cristais += 5; }]);
+    if (!J.tem.pistola && Math.random() < 0.35) opcoes.unshift(['a Pistola!', () => { J.tem.pistola = true; J.arma = 'pistola'; J.mun.balas += 18; }]);
+    const ganhou = [];
+    for (let i = 0; i < 2 && opcoes.length; i++) {
+      const k = i === 0 && opcoes[0][0] === 'a Pistola!' ? 0 : Math.floor(Math.random() * opcoes.length);
+      const [txt, f] = opcoes.splice(k, 1)[0]; f(); ganhou.push(txt);
+    }
+    avisar('Baú aberto! Você ganhou ' + ganhou.join(' e ') + '.', 2.6);
   }
 
   // ------------------------------------------------------------------ Atualização
@@ -376,6 +436,21 @@
     if (podeAndar(J.x, J.y + my)) J.y += my;
     const andou = Math.hypot(mx, my);
     J.passo += andou * 2.6;
+    // som dos passos (na grama é mais suave)
+    if (Math.floor(J.passo / Math.PI) !== passoAntes) {
+      passoAntes = Math.floor(J.passo / Math.PI);
+      const c = (def.mapa[J.y | 0] || '')[J.x | 0];
+      sons.passo(def.ceu && c !== ',' && c !== 'T');
+    }
+    // o dia vai virando noite na cidade
+    tempoFase += dt;
+    J.noite = def.ceu ? Math.min(1, Math.max(0, (tempoFase - 40) / 80)) : 1;
+    if (!avisouNoite && ((def.ceu && J.noite > 0.45) || (!def.ceu && tempoFase > 2))) {
+      avisouNoite = true;
+      if (!J.lanterna) avisar(def.ceu ? 'Está ficando escuro! Ligue a lanterna 🔦 (tecla F)' : 'Aqui dentro é escuro. Use a lanterna 🔦 (tecla F)', 3);
+    }
+    J.coice = Math.max(0, J.coice - dt * 6);
+    for (const b of baus) if (!b.aberto && Math.hypot(b.x - J.x, b.y - J.y) < 0.95) abrirBau(b);
 
     // portas e portal
     const px = J.x | 0, py = J.y | 0;
@@ -516,7 +591,7 @@
   let hudAntes = '';
   function atualizarHud() {
     const A = ARMAS[J.arma];
-    const mun = A.municao ? (A.municao === 'flechas' ? `🏹 ${J.mun.flechas}` : `🔥 ${J.mun.cristais}`) : '';
+    const mun = A.municao ? ({ flechas: '🏹 ', cristais: '🔥 ', balas: 'balas: ' }[A.municao] + J.mun[A.municao]) : '';
     const chave = J.chave ? 1 : 0;
     const txt = `${J.vida | 0}|${A.nome}|${mun}|${J.artefatos}/${J.precisa}|${chave}`;
     if (txt === hudAntes) return;
@@ -576,6 +651,7 @@
   function premio() {
     if (J.vida < 70) { J.vida = Math.min(100, J.vida + 40); return 'Você ganhou +40 de vida!'; }
     if (J.tem.cajado && (!J.tem.arco || Math.random() < 0.5)) { J.mun.cristais += 6; return 'Você ganhou +6 cristais do sol!'; }
+    if (J.tem.pistola && Math.random() < 0.6) { J.mun.balas += 15; return 'Você ganhou +15 balas!'; }
     J.mun.flechas += 10; return 'Você ganhou +10 flechas!';
   }
   function chamarGuardioes() {
@@ -686,7 +762,7 @@
     if (estado === 'jogando') atualizar(dt);
     else if (estado === 'inicio') J.a += dt * 0.15;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz';
-    M.desenhar({ J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
+    M.desenhar({ J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
     document.getElementById('dano').style.opacity = Math.min(0.9, J.dor * 2.2);
     requestAnimationFrame(quadro);
@@ -694,5 +770,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get mapa() { return mapa; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
 })();

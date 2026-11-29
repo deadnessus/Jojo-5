@@ -23,7 +23,7 @@ window.Mundo3D = (() => {
 
   function redimensionar() {
     // Resolução baixa de propósito: dá o visual "pixelado" dos jogos 3D antigos e fica leve no celular.
-    const esc = Math.min(1, 380 / Math.min(innerHeight, innerWidth * 1.2));
+    const esc = Math.min(1, 440 / Math.min(innerHeight, innerWidth * 1.2));
     const w = Math.max(160, Math.round(innerWidth * esc)), h = Math.max(120, Math.round(innerHeight * esc));
     ren.setSize(w, h, false);
     const a = w / h;
@@ -38,9 +38,14 @@ window.Mundo3D = (() => {
   const cor = (c, d = 0, a = 1) => `rgba(${Math.max(0, Math.min(255, c[0] + d)) | 0},${Math.max(0, Math.min(255, c[1] + d)) | 0},${Math.max(0, Math.min(255, c[2] + d)) | 0},${a})`;
   const TS = 64;
   function tela(w, h, desenhar, granulado = 0) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); desenhar(g, w, h);
+    const k = w <= 128 && h <= 128 ? 2 : 1; // texturas pequenas ganham o dobro de detalhe
+    const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
+    const g = c.getContext('2d'); g.scale(k, k); desenhar(g, w, h);
     if (granulado) {
+      // manchas de sujeira e desgaste
+      for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(20,12,4,${0.04 + rnd() * 0.07})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 3 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      w *= k; h *= k;
       const d = g.getImageData(0, 0, w, h);
       for (let i = 0; i < d.data.length; i += 4) {
         if (d.data[i + 3] === 0) continue;
@@ -145,7 +150,24 @@ window.Mundo3D = (() => {
     g.fillStyle = 'rgba(40,20,5,0.85)'; g.fillText('?', 33, 35);
     g.fillStyle = '#e8b830'; g.fillText('?', 32, 33);
   }, 18);
+  const telaTufo = tela(32, 32, g => {
+    for (let i = 0; i < 16; i++) {
+      const x = 4 + rnd() * 24, alt = 12 + rnd() * 18, curva = (rnd() - 0.5) * 10;
+      g.strokeStyle = cor([60 + rnd() * 40, 110 + rnd() * 50, 30 + rnd() * 20]); g.lineWidth = 1.2 + rnd();
+      g.beginPath(); g.moveTo(x, 32); g.quadraticCurveTo(x + curva * 0.3, 32 - alt * 0.6, x + curva, 32 - alt); g.stroke();
+    }
+  });
   const telasChao = {
+    grama: tela(TS, TS, g => {
+      g.fillStyle = cor([62, 92, 36]); g.fillRect(0, 0, TS, TS);
+      for (let i = 0; i < 14; i++) { g.fillStyle = cor([70 + rnd() * 30, 100 + rnd() * 30, 36 + rnd() * 16], 0, 0.6); circulo(g, rnd() * TS, rnd() * TS, 4 + rnd() * 9); }
+      for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(110,84,50,0.45)'; circulo(g, rnd() * TS, rnd() * TS, 2 + rnd() * 4); }
+      for (let i = 0; i < 260; i++) {
+        const x = rnd() * TS, y = rnd() * TS;
+        g.strokeStyle = cor([60 + rnd() * 60, 100 + rnd() * 70, 30 + rnd() * 30], 0, 0.9); g.lineWidth = 0.7;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 2, y - 2 - rnd() * 3); g.stroke();
+      }
+    }, 22),
     areia: tela(TS, TS, g => {
       g.fillStyle = cor([96, 74, 48]); g.fillRect(0, 0, TS, TS);
       for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = cor([150, 118, 78], (rnd() - 0.5) * 30); g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30); }
@@ -186,6 +208,15 @@ window.Mundo3D = (() => {
     g.fillStyle = '#331420';
     for (const [x, s] of [[120, 26], [170, 16], [480, 22], [860, 30], [905, 18]]) { g.beginPath(); g.moveTo(x - s, 258); g.lineTo(x, 256 - s); g.lineTo(x + s, 258); g.fill(); }
   });
+  const telaMadeira = tela(32, 32, g => {
+    for (let i = 0; i < 4; i++) { g.fillStyle = cor([112, 70, 34], (rnd() - 0.5) * 30); g.fillRect(0, i * 8, 32, 7); g.fillStyle = 'rgba(40,20,5,0.8)'; g.fillRect(0, i * 8 + 7, 32, 1); }
+    g.strokeStyle = 'rgba(60,30,10,0.4)'; for (let i = 0; i < 10; i++) linha(g, rnd() * 32, rnd() * 32, rnd() * 32, rnd() * 32);
+  }, 20);
+  const telaSombra = tela(64, 64, g => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
   const telaFaixas = tela(32, 32, g => {
     g.fillStyle = '#d8a828'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#2050a0'; for (let y = 0; y < 32; y += 8) g.fillRect(0, y, 32, 4);
@@ -224,7 +255,7 @@ window.Mundo3D = (() => {
   const texParede = {};
   for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) texParede[k] = textura(telas[k]);
   const matParede = {};
-  for (const k of [1, 2, 3, 4, 5, 6, 8]) matParede[k] = new T.MeshLambertMaterial({ map: texParede[k] });
+  for (const k of [1, 2, 3, 4, 5, 6, 8]) matParede[k] = new T.MeshLambertMaterial({ map: texParede[k], vertexColors: k !== 5 && k !== 6 });
   matParede[7] = new T.MeshBasicMaterial({ map: texParede[7] });
   const texBrilho = textura(telaBrilho, 1, 1, true);
   const texChama = textura(telaChama, 1, 1, true);
@@ -239,6 +270,12 @@ window.Mundo3D = (() => {
   const METAL = new T.MeshLambertMaterial({ color: 0xc8ccd4, emissive: 0x202428 });
   const PRETO = new T.MeshBasicMaterial({ color: 0x0a0604 });
   const PELE = new T.MeshLambertMaterial({ color: 0xc88a5a });
+  const ACO = new T.MeshLambertMaterial({ color: 0x3a3c42, emissive: 0x08090a });
+  const CABO = new T.MeshLambertMaterial({ color: 0x4a2c18 });
+  const matMadeira = new T.MeshLambertMaterial({ map: textura(telaMadeira) });
+  const matSombra = new T.MeshBasicMaterial({ map: textura(telaSombra, 1, 1, true), transparent: true, depthWrite: false });
+  const geoSombra = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const sombra = (tam) => { const m = new T.Mesh(geoSombra, matSombra); m.scale.set(tam, 1, tam); m.position.y = 0.012; m.renderOrder = 1; return m; };
   const matOsso = new T.MeshLambertMaterial({ map: textura(telaOsso) });
   const matAtadura = new T.MeshLambertMaterial({ map: textura(telaAtadura) });
   const matFaixas = new T.MeshLambertMaterial({ map: textura(telaFaixas), emissive: 0x201000 });
@@ -264,6 +301,9 @@ window.Mundo3D = (() => {
       if (f === 2 || f === 3) continue;
       for (let i = 0; i < 4; i++) uv.setY(f * 4 + i, uv.getY(f * 4 + i) * alt);
     }
+    const pos = g.attributes.position, cores = [];
+    for (let i = 0; i < pos.count; i++) { const v = pos.getY(i) < 0 ? 0.55 : 1; cores.push(v, v, v); }
+    g.setAttribute('color', new T.Float32BufferAttribute(cores, 3));
     return g;
   });
   const geoParede = geoAltura(ALTURA);
@@ -334,6 +374,7 @@ window.Mundo3D = (() => {
     mod.mats = [];
     mod.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mod.mats.push(o.material); } });
     if (m.tipo === 'far') { mod.luz = brilho(0xff4020, 0.9, 0.35); mod.luz.position.set(0, 1.0, 0); mod.g.add(mod.luz); }
+    mod.sombra = sombra(0.7); mod.g.add(mod.sombra);
     return mod;
   }
 
@@ -346,7 +387,8 @@ window.Mundo3D = (() => {
     cetro: g => { peca(tubo(0.02, 0.02, 0.5), OURO, 0, 0, 0, g); for (let y = -0.2; y < 0.2; y += 0.08) peca(tubo(0.025, 0.025, 0.02), AZUL, 0, y, 0, g); const t = peca(forma('toro2', () => new T.TorusGeometry(0.05, 0.015, 6, 12, Math.PI * 1.4)), OURO, 0.03, 0.27, 0, g); t.rotation.z = 0.5; },
     olho: g => { const o = peca(bola(0.11), new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0x303030 }), 0, 0, 0, g); o.scale.set(1.4, 0.75, 0.4); peca(bola(0.045), AZUL, 0, 0, 0.035, g); peca(caixa(0.025, 0.12, 0.025), OURO, -0.07, -0.13, 0, g); peca(caixa(0.1, 0.025, 0.025), OURO, 0.07, -0.09, 0, g); peca(caixa(0.3, 0.02, 0.03), OURO, 0, 0.1, 0, g); },
     coroa: g => { peca(forma('coroa', () => new T.CylinderGeometry(0.14, 0.12, 0.12, 12, 1, true)), OURO, 0, 0, 0, g).material = OURO.clone(); g.children[0].material.side = T.DoubleSide; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; peca(forma('cone', () => new T.ConeGeometry(0.03, 0.09, 6)), OURO, Math.cos(a) * 0.13, 0.1, Math.sin(a) * 0.13, g); } peca(bola(0.03), VERMELHO, 0, 0, 0.14, g); peca(bola(0.025), AZUL, 0.1, 0, 0.1, g); peca(bola(0.025), AZUL, -0.1, 0, 0.1, g); },
-    espada: g => { const s = new T.Group(); s.rotation.z = 0.6; g.add(s); peca(caixa(0.045, 0.42, 0.015), METAL, 0, 0.12, 0, s); peca(caixa(0.16, 0.03, 0.04), OURO, 0, -0.1, 0, s); peca(caixa(0.035, 0.12, 0.035), MADEIRA, 0, -0.17, 0, s); },
+    pistola: g => { peca(caixa(0.05, 0.07, 0.26), ACO, 0, 0.05, 0, g); peca(tubo(0.014, 0.014, 0.08, 8), ACO, 0, 0.05, 0.16, g).rotation.x = Math.PI / 2; const c = peca(caixa(0.045, 0.14, 0.07), CABO, 0, -0.04, -0.08, g); c.rotation.x = -0.3; },
+    balas: g => { peca(caixa(0.2, 0.12, 0.14), new T.MeshLambertMaterial({ color: 0x4a5a2a }), 0, 0, 0, g); peca(caixa(0.21, 0.03, 0.15), new T.MeshLambertMaterial({ color: 0xd8b040 }), 0, 0.02, 0, g); },
     arco: g => { const a = peca(forma('arco', () => new T.TorusGeometry(0.22, 0.016, 6, 16, Math.PI)), MADEIRA, 0, 0, 0, g); a.rotation.z = -Math.PI / 2; peca(tubo(0.004, 0.004, 0.44, 4), new T.MeshBasicMaterial({ color: 0xeeeeee }), 0, 0, 0, g); },
     cajado: g => { peca(tubo(0.022, 0.022, 0.6), MADEIRA, 0, -0.05, 0, g); peca(caixa(0.1, 0.03, 0.03), OURO, 0, 0.24, 0, g); peca(bola(0.06), new T.MeshBasicMaterial({ color: 0xffc030 }), 0, 0.31, 0, g); const b = brilho(0xff8020, 0.45); b.position.y = 0.31; g.add(b); },
     pocao: g => { peca(bola(0.1), VERMELHO, 0, -0.05, 0, g); peca(tubo(0.035, 0.035, 0.1), new T.MeshLambertMaterial({ color: 0xffd0c0 }), 0, 0.08, 0, g); peca(tubo(0.04, 0.04, 0.04), MADEIRA, 0, 0.14, 0, g); },
@@ -372,6 +414,20 @@ window.Mundo3D = (() => {
   const armas = {};
   function mao(g, x, y, z) { peca(caixa(0.09, 0.1, 0.12), PELE, x, y, z, g); }
   armas.adaga = (() => { const g = new T.Group(); peca(caixa(0.03, 0.28, 0.008), METAL, 0, 0.2, 0, g); peca(caixa(0.12, 0.025, 0.03), OURO, 0, 0.05, 0, g); peca(caixa(0.03, 0.1, 0.03), MADEIRA, 0, -0.01, 0, g); mao(g, 0, -0.03, 0); return g; })();
+  armas.pistola = (() => {
+    const g = new T.Group();
+    peca(caixa(0.05, 0.065, 0.3), ACO, 0, 0.06, -0.1, g);                       // ferrolho
+    peca(caixa(0.012, 0.02, 0.012), ACO, 0, 0.1, -0.24, g);                     // mira da frente
+    peca(caixa(0.03, 0.015, 0.012), ACO, 0, 0.1, 0.04, g);                      // mira de trás
+    const cano = peca(tubo(0.016, 0.016, 0.06, 8), ACO, 0, 0.055, -0.27, g); cano.rotation.x = Math.PI / 2;
+    const cabo = peca(caixa(0.045, 0.15, 0.075), CABO, 0, -0.04, 0.0, g); cabo.rotation.x = 0.28;
+    peca(caixa(0.012, 0.04, 0.05), ACO, 0, 0.0, -0.06, g);                       // gatilho
+    mao(g, 0, -0.07, 0.02);
+    const clarao = new T.Sprite(new T.SpriteMaterial({ map: texBrilho, color: 0xffd070, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    clarao.position.set(0, 0.06, -0.36); clarao.scale.set(0.22, 0.22, 1); g.add(clarao);
+    g.userData = { clarao };
+    return g;
+  })();
   armas.espada = (() => { const g = new T.Group(); peca(caixa(0.045, 0.55, 0.01), METAL, 0, 0.34, 0, g); peca(caixa(0.012, 0.5, 0.012), new T.MeshBasicMaterial({ color: 0xffffff }), 0, 0.33, 0.004, g); peca(caixa(0.2, 0.035, 0.04), OURO, 0, 0.06, 0, g); peca(caixa(0.035, 0.12, 0.035), MADEIRA, 0, -0.01, 0, g); mao(g, 0, -0.03, 0); return g; })();
   armas.arco = (() => {
     const g = new T.Group();
@@ -408,7 +464,23 @@ window.Mundo3D = (() => {
   const luzPortal = new T.PointLight(0x40d0ff, 4, 6, 1.2);
   const luzesTocha = [0, 1, 2, 3].map(() => new T.PointLight(0xff8a30, 0, 7, 1.3));
   const luzesTiro = [0, 1].map(() => new T.PointLight(0xff7020, 0, 3, 1.8));
-  for (const l of [ambiente, hemis, sol, luzJogador, luzPortal, ...luzesTocha, ...luzesTiro]) cena.add(l);
+  const lanterna = new T.SpotLight(0xfff0d0, 0, 20, 0.42, 0.5, 1.2);
+  const luzDisparo = new T.PointLight(0xffc060, 0, 7, 1.5);
+  for (const l of [ambiente, hemis, sol, luzJogador, luzPortal, ...luzesTocha, ...luzesTiro, lanterna, luzDisparo]) cena.add(l);
+  cena.add(lanterna.target);
+  // lua (aparece à noite)
+  const lua = brilho(0xe8f0ff, 7, 0); lua.material.fog = false; lua.renderOrder = -1;
+  const luaDisco = brilho(0xffffff, 2.2, 0); luaDisco.material.fog = false; luaDisco.renderOrder = -1;
+  cena.add(lua, luaDisco);
+  // poeira no ar
+  const poeira = (() => {
+    const n = 260, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n * 3; i++) pos[i] = (Math.random() - 0.5) * 8;
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const p = new T.Points(geo, new T.PointsMaterial({ color: 0xffe0b0, size: 0.018, transparent: true, opacity: 0.55, depthWrite: false }));
+    cena.add(p); return p;
+  })();
+  let base = null; // como a fase é de dia (para escurecer à noite)
   cena.add(sol.target);
   const ceu = new T.Mesh(new T.SphereGeometry(50, 24, 12), new T.MeshBasicMaterial({ map: textura(telaCeu, 1, 1, true), side: T.BackSide, fog: false, depthWrite: false }));
   ceu.renderOrder = -1;
@@ -433,7 +505,9 @@ window.Mundo3D = (() => {
     cena.background = corNevoa;
     ceu.visible = ceuAberto;
     if (ceuAberto) { ambiente.intensity = 1.0; ambiente.color.set(0xd0a0a0); hemis.intensity = 2.0; sol.intensity = 1.6; }
-    else { ambiente.intensity = 0.75; ambiente.color.set(0x9a8a78); hemis.intensity = 0; sol.intensity = 0; }
+    else { ambiente.intensity = 0.6; ambiente.color.set(0x9a8a78); hemis.intensity = 0; sol.intensity = 0; }
+    base = { ceu: ceuAberto, nevoa: corNevoa.clone(), longe: cena.fog.far, amb: ambiente.intensity, hemis: hemis.intensity, sol: sol.intensity };
+    lua.visible = luaDisco.visible = ceuAberto;
 
     // chão e teto
     const texChao = textura(telasChao[def.chao], W, H); descartar.push(texChao);
@@ -449,12 +523,27 @@ window.Mundo3D = (() => {
 
     // dentro das casas da cidade: chão de ladrilho e teto
     if (ceuAberto) {
-      const dentro = [];
+      const dentro = [], foraCasa = [];
       const ch = (x, y) => (def.mapa[y] || '')[x] || '#';
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
         if (mapa[y][x]) continue;
         const c = ch(x, y), viz = [ch(x + 1, y), ch(x - 1, y), ch(x, y + 1), ch(x, y - 1)];
         if (c === ',' || (viz.includes(',') && !viz.includes('.'))) dentro.push([x, y]);
+        else foraCasa.push([x, y]);
+      }
+      // tufos de grama em 3D na rua
+      const tufos = [];
+      for (const [x, y] of foraCasa) for (let k = 0; k < 2; k++) if (rnd() < 0.8) tufos.push([x + 0.1 + rnd() * 0.8, y + 0.1 + rnd() * 0.8]);
+      if (tufos.length) {
+        const g1 = new T.PlaneGeometry(0.4, 0.3).translate(0, 0.15, 0), g2 = g1.clone().rotateY(Math.PI / 2);
+        const geoT = new T.BufferGeometry();
+        const juntar = (a, b) => { const r = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) { const A = a.attributes[n].array, B = b.attributes[n].array, C = new Float32Array(A.length + B.length); C.set(A); C.set(B, A.length); r.setAttribute(n, new T.BufferAttribute(C, a.attributes[n].itemSize)); } const ia = a.index.array, ib = b.index.array, I = []; for (const v of ia) I.push(v); for (const v of ib) I.push(v + a.attributes.position.count); r.setIndex(I); return r; };
+        const geoTufo = juntar(g1, g2); descartar.push(geoTufo, g1, g2, geoT);
+        const mTufo = new T.MeshLambertMaterial({ map: textura(telaTufo, 1, 1), alphaTest: 0.5, side: T.DoubleSide }); descartar.push(mTufo);
+        const im = new T.InstancedMesh(geoTufo, mTufo, tufos.length);
+        const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), ps = new T.Vector3();
+        tufos.forEach(([x, z], i) => { e.set(0, rnd() * 3, 0); q.setFromEuler(e); const k = 0.7 + rnd() * 0.7; sc.set(k, k, k); ps.set(x, 0, z); m4.compose(ps, q, sc); im.setMatrixAt(i, m4); });
+        nivel.add(im); descartar.push(im);
       }
       if (dentro.length) {
         const geoQ = new T.PlaneGeometry(1, 1); descartar.push(geoQ);
@@ -477,10 +566,22 @@ window.Mundo3D = (() => {
       const t = mapa[y][x];
       if (!t) continue;
       if (t >= 1 && t <= 4) (porTipo[t] = porTipo[t] || []).push([x, y]);
-      else {
+      else if (t === 5 || t === 6) {
+        // porta de verdade: uma folha de madeira presa numa dobradiça
+        const solidoEm = (a, b) => { const v = (mapa[b] || [])[a]; return v >= 1 && v <= 4; };
+        const aoLongoX = solidoEm(x - 1, y) || solidoEm(x + 1, y);
+        const pivo = new T.Group();
+        const folha = new T.Mesh(caixa(1, ALTURA * 0.98, 0.1), matParede[t]);
+        if (aoLongoX) { pivo.position.set(x, 0, y + 0.5); folha.position.set(0.5, ALTURA * 0.49, 0); }
+        else { pivo.position.set(x + 0.5, 0, y); folha.rotation.y = Math.PI / 2; folha.position.set(0, ALTURA * 0.49, 0.5); }
+        pivo.add(folha); nivel.add(pivo);
+        // abre para o lado de dentro da casa (onde tem ",")
+        const ch = (a, b) => (def.mapa[b] || '')[a];
+        const dentroLado = aoLongoX ? (ch(x, y + 1) === ',' ? 1 : -1) : (ch(x + 1, y) === ',' ? 1 : -1);
+        blocos[x + ',' + y] = { porta: true, pivo, giro: aoLongoX ? -dentroLado : dentroLado };
+      } else {
         const m = new T.Mesh(geoParede, matParede[t]);
         m.position.set(x + 0.5, ALTURA / 2, y + 0.5);
-        if (t === 5 || t === 6) m.scale.set(0.9, 1, 0.9);
         nivel.add(m); blocos[x + ',' + y] = m;
         if (t === 7) {
           portais.push(m);
@@ -529,6 +630,23 @@ window.Mundo3D = (() => {
       }
     }
 
+    for (const b of ents.baus) {
+      const g = new T.Group(); g.position.set(b.x, 0, b.y);
+      // vira a frente do baú para um lado livre
+      const livreEm = (a, c) => !(mapa[c] || [])[a];
+      const lados = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
+      const l = lados.find(([dx, dy]) => livreEm((b.x | 0) + dx, (b.y | 0) + dy)) || lados[0];
+      g.rotation.y = l[2];
+      peca(caixa(0.56, 0.3, 0.38), matMadeira, 0, 0.15, 0, g);
+      for (const x of [-0.24, 0.24]) peca(caixa(0.04, 0.31, 0.39), OURO, x, 0.15, 0, g);
+      const tampa = new T.Group(); tampa.position.set(0, 0.3, -0.19); g.add(tampa);
+      peca(caixa(0.56, 0.12, 0.38), matMadeira, 0, 0.06, 0.19, tampa);
+      for (const x of [-0.24, 0.24]) peca(caixa(0.04, 0.13, 0.39), OURO, x, 0.06, 0.19, tampa);
+      peca(caixa(0.08, 0.1, 0.03), OURO, 0, 0.0, 0.39, tampa);
+      const luz = brilho(0xffd070, 0.9, 0); luz.position.y = 0.45; g.add(luz);
+      g.add(sombra(0.9));
+      nivel.add(g); b.modelo = { g, tampa, luz, t: -1 };
+    }
     for (const m of ents.monstros) addMonstro(m);
     for (const it of ents.itens) addItem(it);
     for (const q of ents.pedras) {
@@ -540,19 +658,33 @@ window.Mundo3D = (() => {
   }
 
   function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, 0, m.y); nivel.add(mod.g); m.modelo = mod; }
-  function addItem(it) { const mod = criarItem(it); mod.g.position.set(it.x, 0.35, it.y); nivel.add(mod.g); it.modelo = mod; }
+  function addItem(it) {
+    const mod = criarItem(it); mod.g.position.set(it.x, 0.35, it.y); nivel.add(mod.g); it.modelo = mod;
+    mod.sombra = sombra(0.45); mod.sombra.position.set(it.x, 0.012, it.y); nivel.add(mod.sombra);
+  }
   function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, 0.55, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
-  function remover(e) { if (e.modelo) { (e.modelo.g || e.modelo).removeFromParent(); e.modelo = null; } }
+  function remover(e) { if (e.modelo) { (e.modelo.g || e.modelo).removeFromParent(); if (e.modelo.sombra) e.modelo.sombra.removeFromParent(); e.modelo = null; } }
   function pedraUsada(q) { q.modelo.material = matPedraUsada; q.brilho.visible = false; }
   function abrirBloco(x, y) {
     const m = blocos[x + ',' + y];
     if (m) animandoBlocos.push({ m, v: 0 });
+  }
+  function abrirBau(b) { if (b.modelo) b.modelo.t = 0; }
+  let efeitos = [], tempoClarao = 0;
+  // tiro da pistola: clarão e poeira onde a bala bateu
+  function disparo(x, y, acertou, olhar) {
+    tempoClarao = 0.07;
+    const d = Math.hypot(x - cam.position.x, y - cam.position.z);
+    const alt = acertou ? 0.6 : Math.max(0.05, Math.min(ALTURA - 0.05, OLHO + Math.tan(olhar || 0) * d));
+    const p = brilho(acertou ? 0xfff0d0 : 0xc0a070, 0.15, 0.9); p.material.blending = T.NormalBlending;
+    p.position.set(x, alt, y); nivel.add(p); efeitos.push({ s: p, t: 0 });
   }
   // O monstro desmonta: as peças caem no chão e somem aos poucos
   function desmontar(m) {
     const mod = m.modelo; if (!mod) return;
     mod.g.updateMatrixWorld(true);
     const pecas = [];
+    if (mod.sombra) mod.sombra.removeFromParent();
     mod.g.traverse(o => { if (o.isMesh) pecas.push(o); });
     for (const p of pecas) {
       cena.attach(p);
@@ -563,19 +695,63 @@ window.Mundo3D = (() => {
   }
 
   // ------------------------------------------------------------------ Desenhar um quadro
-  const auxV = new T.Vector3();
+  const auxV = new T.Vector3(), auxCor = new T.Color();
   function desenhar(s) {
     const { J, monstros, itens, tiros, pedras, dt, tempo, jogando } = s;
     const seg = tempo / 1000;
     // câmera
     const bob = jogando ? Math.sin(J.passo) * 0.025 : 0;
     cam.position.set(J.x, OLHO + bob, J.y);
-    cam.rotation.set(J.olhar || 0, -J.a - Math.PI / 2, 0);
+    cam.rotation.set((J.olhar || 0) + (J.coice || 0) * 0.035, -J.a - Math.PI / 2, 0);
     const fovAlvo = J.mirando ? fovBase * 0.5 : fovBase;
     if (Math.abs(cam.fov - fovAlvo) > 0.1) { cam.fov += (fovAlvo - cam.fov) * Math.min(1, (dt || 0.016) * 12); cam.updateProjectionMatrix(); }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, OLHO + 0.1, J.y);
     sol.target.position.set(J.x, 0, J.y); sol.position.set(J.x - 6, 5, J.y + 3);
+    // noite: na cidade o céu escurece aos poucos
+    if (base) {
+      const n = base.ceu ? (J.noite || 0) : 0;
+      ambiente.intensity = base.amb * (1 - n * 0.7);
+      ambiente.color.setHex(base.ceu ? 0xd0a0a0 : 0x9a8a78).lerp(auxCor.setHex(0x6070a8), n);
+      hemis.intensity = base.hemis * (1 - n * 0.9); sol.intensity = base.sol * (1 - n);
+      cena.fog.color.copy(base.nevoa).lerp(auxCor.setRGB(0.03, 0.035, 0.07), n);
+      cena.fog.far = base.longe - (base.longe - 15) * n;
+      ceu.material.color.setRGB(1 - n * 0.8, 1 - n * 0.78, 1 - n * 0.6);
+      lua.material.opacity = n * 0.35; luaDisco.material.opacity = n;
+      lua.position.set(cam.position.x + 20, cam.position.y + 22, cam.position.z - 30); luaDisco.position.copy(lua.position);
+    }
+    // lanterna presa na câmera
+    cam.getWorldDirection(auxV);
+    lanterna.position.copy(cam.position).addScaledVector(auxV, 0.1); lanterna.position.y -= 0.08;
+    lanterna.target.position.copy(cam.position).addScaledVector(auxV, 6);
+    lanterna.intensity = J.lanterna ? 7 : 0;
+    // clarão do tiro
+    tempoClarao -= dt;
+    luzDisparo.position.copy(cam.position).addScaledVector(auxV, 0.6);
+    luzDisparo.intensity = tempoClarao > 0 ? 4 : 0;
+    for (let i = efeitos.length - 1; i >= 0; i--) {
+      const e = efeitos[i]; e.t += dt;
+      e.s.scale.setScalar(0.15 + e.t * 0.9); e.s.material.opacity = Math.max(0, 0.9 - e.t * 2.4);
+      if (e.t > 0.4) { e.s.removeFromParent(); e.s.material.dispose(); efeitos.splice(i, 1); }
+    }
+    // poeira flutuando perto do jogador
+    const pp = poeira.geometry.attributes.position;
+    for (let i = 0; i < pp.count; i++) {
+      let x = pp.getX(i), y = pp.getY(i) - dt * 0.03, z = pp.getZ(i);
+      x += Math.sin(seg * 0.3 + i) * dt * 0.05;
+      if (y < -0.6) y += 1.8;
+      pp.setXYZ(i, x, y, z);
+    }
+    pp.needsUpdate = true;
+    poeira.position.set(Math.floor(J.x / 8) * 8, OLHO, Math.floor(J.y / 8) * 8);
+    // baús
+    for (const b of (s.baus || [])) {
+      const md = b.modelo; if (!md || md.t < 0 || md.t > 1.5) continue;
+      md.t += dt;
+      md.tampa.rotation.x = -Math.min(1, md.t * 2.5) * 1.9;
+      md.luz.material.opacity = Math.max(0, Math.sin(Math.min(1, md.t / 1.5) * Math.PI)) * 0.9;
+      md.luz.scale.setScalar(0.6 + md.t);
+    }
 
     // monstros
     for (const m of monstros) {
@@ -631,7 +807,9 @@ window.Mundo3D = (() => {
     // portas e passagens que se abrem
     for (let i = animandoBlocos.length - 1; i >= 0; i--) {
       const b = animandoBlocos[i];
-      b.v += dt * 2.2; b.m.position.y = ALTURA / 2 - b.v * ALTURA;
+      b.v = Math.min(1, b.v + dt * 2.2);
+      if (b.m.porta) { b.m.pivo.rotation.y = b.m.giro * (1 - (1 - b.v) ** 2) * Math.PI / 2; if (b.v >= 1) animandoBlocos.splice(i, 1); continue; }
+      b.m.position.y = ALTURA / 2 - b.v * ALTURA;
       if (b.v >= 1) { b.m.removeFromParent(); animandoBlocos.splice(i, 1); }
     }
     // portal
@@ -665,7 +843,13 @@ window.Mundo3D = (() => {
     const golpe = J.anim > 0 ? Math.sin(fase * Math.PI) : 0;
     const bx = Math.cos(J.passo * 0.5) * 0.012, by = Math.abs(Math.sin(J.passo * 0.5)) * 0.015;
     const largo = camArma.aspect < 1 ? 0.7 : 1;
-    if (J.arma === 'adaga' || J.arma === 'espada') {
+    if (J.arma === 'pistola') {
+      const coice = J.anim > 0 ? Math.max(0, 1 - fase * 3) : 0;
+      if (J.mirando) { g.position.set(0, -0.11 + coice * 0.02, -0.42 + coice * 0.06); g.rotation.set(coice * 0.25, 0, 0); }
+      else { g.position.set(0.24 * largo + bx, -0.24 + by + coice * 0.03, -0.55 + coice * 0.07); g.rotation.set(0.04 + coice * 0.35, -0.18, 0.04); }
+      g.userData.clarao.visible = J.anim > 0 && fase < 0.18;
+      g.userData.clarao.material.rotation = seg * 40;
+    } else if (J.arma === 'adaga' || J.arma === 'espada') {
       g.position.set(0.24 * largo + bx - golpe * 0.3, -0.28 + by + golpe * 0.05 - (J.mirando ? 0.08 : 0), -0.48);
       g.rotation.set(-0.35 - golpe * 0.9, -0.5, 0.45 + golpe * 1.1);
     } else if (J.arma === 'arco') {
@@ -685,5 +869,5 @@ window.Mundo3D = (() => {
   }
 
   // objetos que entram no meio da fase
-  return { redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, desenhar, ALTURA };
+  return { redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, disparo, desenhar, ALTURA };
 })();

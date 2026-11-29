@@ -2,9 +2,10 @@
 
 ## A Cidade Escondida (`cidade-escondida/`)
 
-Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3D dos anos 90 (como o Quake): tochas que iluminam as paredes, monstros com corpo em 3D que desmontam quando são derrotados, e dá para olhar para cima e para baixo. Você explora uma cidade perdida no deserto e o templo dela, pega artefatos antigos e armas (adaga, espada antiga, arco e Cajado do Sol) e enfrenta esqueletos, múmias e o Faraó Múmia.
+Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3D dos anos 90 (como o Quake): tochas que iluminam as paredes, monstros com corpo em 3D que desmontam quando são derrotados, e dá para olhar para cima e para baixo. Você explora uma cidade perdida no deserto e o templo dela, pega artefatos antigos e armas (adaga, pistola, arco e Cajado do Sol) e enfrenta esqueletos, múmias e o Faraó Múmia.
 
 - 3 fases: A Cidade Escondida (cidade aberta com ruas, praça e 10 casas para entrar e sair), O Templo Perdido e A Câmara do Faraó.
+- Grama nas ruas, portas de madeira que abrem na dobradiça, baús com prêmios e a noite chegando na cidade (com lanterna 🔦, tecla F).
 - Botão de mira 🎯 (botão direito do mouse ou E no computador): aproxima a visão para acertar de longe.
 - Pedras das Perguntas (quiz) na cidade e no templo: acertar abre passagens secretas e dá prêmios; errar acorda os guardiões. As perguntas ficam em `cidade-escondida/perguntas.js`.
 - Funciona no computador (teclado e mouse) e no celular (controles de toque).
