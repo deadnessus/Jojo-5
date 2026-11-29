@@ -84,7 +84,7 @@
   let quizAtual = null, filaPerguntas = [], quizCertos = 0, quizFeitos = 0, quizCertosNivel = 0;
   let def = null, nevR = 0, nevG = 0, nevB = 0;
   let tempoVisto = 0;
-  const J = { olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
+  const J = { mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
   let tempoTotal = 0, derrotados = 0, artefatosTotal = 0;
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
@@ -174,6 +174,7 @@
       if (/^Digit[1-4]$/.test(e.code)) escolherArma(ORDEM_ARMAS[+e.code.slice(5) - 1]);
       if (e.code === 'KeyQ' || e.code === 'Tab') { trocarArma(); e.preventDefault(); }
       if (e.code === 'KeyM') alternarMapa();
+      if (e.code === 'KeyE') alternarMira();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
     else if (estado === 'quiz') {
@@ -187,7 +188,10 @@
     if (estado !== 'jogando' || usouToque) return;
     if (document.pointerLockElement !== cv) travarMouse();
     if (e.button === 0) atacarSegurado = true;
+    if (e.button === 2) mirar(true);
   });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('mouseup', e => { if (e.button === 2) mirar(false); });
   addEventListener('mouseup', () => { if (!usouToque) atacarSegurado = false; });
   addEventListener('mousemove', e => { if (document.pointerLockElement === cv) { mouseDX += e.movementX; mouseDY += e.movementY; } });
   document.addEventListener('pointerlockchange', () => {
@@ -254,6 +258,15 @@
     let i = ORDEM_ARMAS.indexOf(J.arma);
     for (let k = 0; k < 4; k++) { i = (i + 1) % 4; if (J.tem[ORDEM_ARMAS[i]]) { escolherArma(ORDEM_ARMAS[i]); return; } }
   }
+  function mirar(sim) {
+    J.mirando = sim && estado === 'jogando';
+    document.getElementById('mira').classList.toggle('mirando', J.mirando);
+    document.getElementById('btn-mirar').classList.toggle('ligado', J.mirando);
+  }
+  function alternarMira() { mirar(!J.mirando); }
+  const btnMirar = document.getElementById('btn-mirar');
+  btnMirar.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); alternarMira(); }, { passive: false });
+  btnMirar.addEventListener('click', () => { if (!usouToque) alternarMira(); });
   function alternarMapa() { mostrarMapa = !mostrarMapa; atualizarVisibilidade(); }
 
   // ------------------------------------------------------------------ Ações
@@ -343,8 +356,8 @@
     let giro = 0;
     if (teclas.ArrowLeft) giro -= 2.6 * dt;
     if (teclas.ArrowRight) giro += 2.6 * dt;
-    giro += mouseDX * 0.0028 + toqueGiro * 0.009 + joyX * 2.4 * dt;
-    J.olhar = Math.max(-1.0, Math.min(1.0, J.olhar - mouseDY * 0.0025 - toqueOlhar * 0.006));
+    giro += (mouseDX * 0.0028 + toqueGiro * 0.009 + joyX * 2.4 * dt) * (J.mirando ? 0.45 : 1);
+    J.olhar = Math.max(-1.0, Math.min(1.0, J.olhar - (mouseDY * 0.0025 + toqueOlhar * 0.006) * (J.mirando ? 0.45 : 1)));
     mouseDX = 0; toqueGiro = 0; mouseDY = 0; toqueOlhar = 0;
     J.a += giro;
     // andar
@@ -605,6 +618,7 @@
     estado = e; mostrar(painel);
     if (e !== 'jogando' && document.pointerLockElement) document.exitPointerLock();
     atacarSegurado = false; joyX = joyY = 0; joyId = null; olharId = null;
+    if (e !== 'jogando') mirar(false);
     for (const k in teclas) teclas[k] = false;
     atualizarVisibilidade();
   }

@@ -22,6 +22,17 @@ html, body {
   border-radius: 50%; background: rgba(255,230,160,0.7); pointer-events: none;
   box-shadow: 0 0 0 1px rgba(0,0,0,0.6);
 }
+/* Mira ligada: cruz vermelha e bordas escuras */
+#mira.mirando {
+  width: 34px; height: 34px; margin: -17px 0 0 -17px; background: none; box-shadow: none;
+  border: 2px solid rgba(255,80,50,0.9); border-radius: 50%;
+}
+#mira.mirando::before, #mira.mirando::after {
+  content: ""; position: absolute; background: rgba(255,80,50,0.95);
+  left: 50%; top: -10px; width: 2px; height: 50px; margin-left: -1px;
+}
+#mira.mirando::after { top: 50%; left: -10px; height: 2px; width: 50px; margin: -1px 0 0 0; }
+#mira.mirando { outline: 2000px solid rgba(0,0,0,0.35); outline-offset: 30px; }
 
 /* HUD */
 #hud {
@@ -70,6 +81,8 @@ html, body {
 }
 #btn-atacar { width: 92px; height: 92px; right: 26px; bottom: 80px; font-size: 40px; }
 #btn-trocar-arma { width: 62px; height: 62px; right: 130px; bottom: 60px; }
+#btn-mirar { width: 62px; height: 62px; right: 42px; bottom: 186px; }
+#btn-mirar.ligado { background: rgba(200,40,20,0.75); border-color: #ffd36a; }
 #botoes-topo { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
 #botoes-topo button { position: static; width: 48px; height: 48px; font-size: 22px; }
 
@@ -120,4 +133,5 @@ h3 { margin: 4px 0; color: #ffcf6a; }
   .barra { width: 80px; }
   #btn-atacar { bottom: 56px; }
   #joy-base { bottom: 50px; }
+  #btn-mirar { bottom: 152px; right: 40px; width: 54px; height: 54px; }
 }

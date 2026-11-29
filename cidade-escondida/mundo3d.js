@@ -4,7 +4,8 @@
 'use strict';
 window.Mundo3D = (() => {
   const T = window.THREE;
-  const ALTURA = 1.5;     // altura das paredes
+  const ALTURA = 1.5;
+  let fovBase = 72;     // altura das paredes
   const OLHO = 0.62;      // altura dos olhos do jogador
 
   // ------------------------------------------------------------------ Renderizador
@@ -26,7 +27,8 @@ window.Mundo3D = (() => {
     const w = Math.max(160, Math.round(innerWidth * esc)), h = Math.max(120, Math.round(innerHeight * esc));
     ren.setSize(w, h, false);
     const a = w / h;
-    cam.aspect = a; cam.fov = a < 1 ? 88 : 72; cam.updateProjectionMatrix();
+    fovBase = a < 1 ? 88 : 72;
+    cam.aspect = a; cam.fov = fovBase; cam.updateProjectionMatrix();
     camArma.aspect = a; camArma.fov = a < 1 ? 80 : 60; camArma.updateProjectionMatrix();
   }
 
@@ -255,15 +257,17 @@ window.Mundo3D = (() => {
     return m;
   }
   // caixa de parede com a textura repetida na altura
-  const geoParede = (() => {
-    const g = new T.BoxGeometry(1, ALTURA, 1);
+  const geoAltura = alt => forma('parede' + alt, () => {
+    const g = new T.BoxGeometry(1, alt, 1);
     const uv = g.attributes.uv;
     for (let f = 0; f < 6; f++) {
       if (f === 2 || f === 3) continue;
-      for (let i = 0; i < 4; i++) uv.setY(f * 4 + i, uv.getY(f * 4 + i) * ALTURA);
+      for (let i = 0; i < 4; i++) uv.setY(f * 4 + i, uv.getY(f * 4 + i) * alt);
     }
     return g;
-  })();
+  });
+  const geoParede = geoAltura(ALTURA);
+  const ALTURA_TEMPLO = 3.3; // na cidade, o templo é mais alto que as casas
 
   // ------------------------------------------------------------------ Modelos dos monstros
   function esqueleto() {
@@ -443,6 +447,30 @@ window.Mundo3D = (() => {
       descartar.push(teto.geometry, teto.material);
     }
 
+    // dentro das casas da cidade: chão de ladrilho e teto
+    if (ceuAberto) {
+      const dentro = [];
+      const ch = (x, y) => (def.mapa[y] || '')[x] || '#';
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        if (mapa[y][x]) continue;
+        const c = ch(x, y), viz = [ch(x + 1, y), ch(x - 1, y), ch(x, y + 1), ch(x, y - 1)];
+        if (c === ',' || (viz.includes(',') && !viz.includes('.'))) dentro.push([x, y]);
+      }
+      if (dentro.length) {
+        const geoQ = new T.PlaneGeometry(1, 1); descartar.push(geoQ);
+        const texC = textura(telasChao.templo); const texT = textura(telaTeto); descartar.push(texC, texT);
+        const mc = new T.MeshLambertMaterial({ map: texC }), mt = new T.MeshLambertMaterial({ map: texT });
+        descartar.push(mc, mt);
+        const chaoC = new T.InstancedMesh(geoQ, mc, dentro.length), tetoC = new T.InstancedMesh(geoQ, mt, dentro.length);
+        const m4 = new T.Matrix4(), rc = new T.Matrix4().makeRotationX(-Math.PI / 2), rt = new T.Matrix4().makeRotationX(Math.PI / 2);
+        dentro.forEach(([x, y], i) => {
+          m4.makeTranslation(x + 0.5, 0.003, y + 0.5).multiply(rc); chaoC.setMatrixAt(i, m4);
+          m4.makeTranslation(x + 0.5, ALTURA, y + 0.5).multiply(rt); tetoC.setMatrixAt(i, m4);
+        });
+        nivel.add(chaoC, tetoC); descartar.push(chaoC, tetoC);
+      }
+    }
+
     // paredes: uma "malha repetida" para cada tipo de parede (rápido no celular)
     const porTipo = {};
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -463,11 +491,25 @@ window.Mundo3D = (() => {
       }
     }
     const mat = new T.Matrix4();
+    const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : ALTURA);
     for (const t in porTipo) {
-      const lista = porTipo[t];
-      const im = new T.InstancedMesh(geoParede, matParede[t], lista.length);
-      lista.forEach(([x, y], i) => { mat.makeTranslation(x + 0.5, ALTURA / 2, y + 0.5); im.setMatrixAt(i, mat); });
+      const lista = porTipo[t], alt = altDe(t);
+      const im = new T.InstancedMesh(geoAltura(alt), matParede[t], lista.length);
+      lista.forEach(([x, y], i) => { mat.makeTranslation(x + 0.5, alt / 2, y + 0.5); im.setMatrixAt(i, mat); });
       nivel.add(im); descartar.push(im);
+    }
+    // em cima de portas e passagens numa parede alta: uma viga de pedra
+    for (const k in blocos) {
+      const [x, y] = k.split(',').map(Number);
+      let alto = ALTURA, tipoViz = 1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const v = (mapa[y + dy] || [])[x + dx];
+        if (v >= 1 && v <= 4 && altDe(v) > alto) { alto = altDe(v); tipoViz = v; }
+      }
+      if (alto > ALTURA) {
+        const viga = new T.Mesh(geoAltura(alto - ALTURA), matParede[tipoViz]);
+        viga.position.set(x + 0.5, ALTURA + (alto - ALTURA) / 2, y + 0.5); nivel.add(viga);
+      }
     }
 
     // tochas nas paredes
@@ -529,6 +571,8 @@ window.Mundo3D = (() => {
     const bob = jogando ? Math.sin(J.passo) * 0.025 : 0;
     cam.position.set(J.x, OLHO + bob, J.y);
     cam.rotation.set(J.olhar || 0, -J.a - Math.PI / 2, 0);
+    const fovAlvo = J.mirando ? fovBase * 0.5 : fovBase;
+    if (Math.abs(cam.fov - fovAlvo) > 0.1) { cam.fov += (fovAlvo - cam.fov) * Math.min(1, (dt || 0.016) * 12); cam.updateProjectionMatrix(); }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, OLHO + 0.1, J.y);
     sol.target.position.set(J.x, 0, J.y); sol.position.set(J.x - 6, 5, J.y + 3);
@@ -622,12 +666,12 @@ window.Mundo3D = (() => {
     const bx = Math.cos(J.passo * 0.5) * 0.012, by = Math.abs(Math.sin(J.passo * 0.5)) * 0.015;
     const largo = camArma.aspect < 1 ? 0.7 : 1;
     if (J.arma === 'adaga' || J.arma === 'espada') {
-      g.position.set(0.24 * largo + bx - golpe * 0.3, -0.28 + by + golpe * 0.05, -0.48);
+      g.position.set(0.24 * largo + bx - golpe * 0.3, -0.28 + by + golpe * 0.05 - (J.mirando ? 0.08 : 0), -0.48);
       g.rotation.set(-0.35 - golpe * 0.9, -0.5, 0.45 + golpe * 1.1);
     } else if (J.arma === 'arco') {
       const puxa = J.anim > 0 ? Math.max(0, 1 - fase * 3) : 0;
-      g.position.set(0.12 * largo + bx, -0.16 + by, -0.62);
-      g.rotation.set(0.05, 0.75, 0.2);
+      if (J.mirando) { g.position.set(0.02 + bx * 0.3, -0.1, -0.5); g.rotation.set(0.02, 0.35, 0.05); }
+      else { g.position.set(0.12 * largo + bx, -0.16 + by, -0.62); g.rotation.set(0.05, 0.75, 0.2); }
       g.userData.flecha.visible = J.mun.flechas > 0 && J.espera < 0.25;
       g.userData.corda.position.x = 0.1 + puxa * 0.06;
     } else if (J.arma === 'cajado') {
