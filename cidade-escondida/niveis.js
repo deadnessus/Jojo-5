@@ -22,7 +22,7 @@ const NIVEIS = [
     escurece: 13,
     nevoa: [70, 45, 50],
     angulo: -Math.PI / 2,
-    quiz: { dificil: false, seguidas: 2 },
+    quiz: { dificil: false, seguidas: 1 },
     monstroDoSarcofago: 's',
     armas: ['pistola', 'arco'],
     artefatos: ['idolo', 'escaravelho', 'amuleto'],
