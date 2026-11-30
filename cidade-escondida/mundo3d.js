@@ -620,15 +620,32 @@ window.Mundo3D = (() => {
       if (h > 0 && (mapa[y][x] === 0 || mapa[y][x] >= 5)) (porAltura[h] = porAltura[h] || []).push([x, y]);
     }
     if (Object.keys(porAltura).length) {
-      const texTopo = textura(telasChao[def.chao]); descartar.push(texTopo);
-      const mTopo = new T.MeshLambertMaterial({ map: texTopo }), mLado = matParede[3];
+      // na cidade são ruínas: pedra com musgo, cada bloco um pouco torto (desmoronado)
+      const texTopo = ceuAberto ? textura(telas[2]) : textura(telasChao[def.chao]); descartar.push(texTopo);
+      const mTopo = new T.MeshLambertMaterial({ map: texTopo }), mLado = ceuAberto ? matParede[2] : matParede[3];
       descartar.push(mTopo);
-      const m4 = new T.Matrix4();
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), ps = new T.Vector3();
       for (const h in porAltura) {
         const lista = porAltura[h], hh = +h;
         const im = new T.InstancedMesh(geoAltura(hh), [mLado, mLado, mTopo, mLado, mLado, mLado], lista.length);
-        lista.forEach(([x, y], i) => { m4.makeTranslation(x + 0.5, hh / 2, y + 0.5); im.setMatrixAt(i, m4); });
+        lista.forEach(([x, y], i) => {
+          if (ceuAberto) {
+            e.set((rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.12); q.setFromEuler(e);
+            const k = 0.82 + rnd() * 0.16; sc.set(k, 1, 0.82 + rnd() * 0.16);
+            ps.set(x + 0.5 + (rnd() - 0.5) * 0.08, hh / 2 - rnd() * 0.06, y + 0.5 + (rnd() - 0.5) * 0.08); m4.compose(ps, q, sc);
+          } else m4.makeTranslation(x + 0.5, hh / 2, y + 0.5);
+          im.setMatrixAt(i, m4);
+        });
         nivel.add(im); descartar.push(im);
+      }
+      // pedrinhas soltas em volta das ruínas
+      if (ceuAberto) {
+        const pedras = [];
+        for (const h in porAltura) for (const [x, y] of porAltura[h]) for (let k = 0; k < 3; k++) pedras.push([x + rnd(), y + rnd(), 0.08 + rnd() * 0.14]);
+        const gp = new T.DodecahedronGeometry(1, 0); descartar.push(gp);
+        const ip = new T.InstancedMesh(gp, matPedraLisa, pedras.length); descartar.push(ip);
+        pedras.forEach(([x, z, r], i) => { e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); sc.set(r, r * 0.7, r); ps.set(x, r * 0.4, z); m4.compose(ps, q, sc); ip.setMatrixAt(i, m4); });
+        nivel.add(ip);
       }
     }
 
