@@ -280,6 +280,20 @@ window.Mundo3D = (() => {
     g.strokeStyle = 'rgba(40,24,10,0.6)'; g.lineWidth = 3; g.strokeRect(3, 3, 58, 58);
     g.strokeStyle = 'rgba(40,24,10,0.45)'; g.lineWidth = 2; linha(g, 14, 14, 50, 50); linha(g, 50, 14, 14, 50);
   }, 18);
+  const telaPortao = tela(TS, TS * 2, g => {
+    g.fillStyle = cor([50, 30, 14]); g.fillRect(0, 0, TS, TS * 2);
+    for (let i = 0; i < 4; i++) { g.fillStyle = cor([104, 68, 34], (rnd() - 0.5) * 26); g.fillRect(i * 16 + 1, 0, 14, TS * 2); }
+    g.fillStyle = cor([70, 72, 80]); for (const y of [14, 60, 106]) g.fillRect(0, y, TS, 8);
+    g.fillStyle = cor([30, 30, 34]); for (const y of [18, 64, 110]) for (let x = 4; x < 64; x += 10) circulo(g, x, y, 1.6);
+    g.strokeStyle = '#c89a30'; g.lineWidth = 3; g.beginPath(); g.arc(54, 84, 6, 0, Math.PI * 2); g.stroke();
+  }, 20);
+  const telaVigaPortao = tela(TS * 2, 32, g => {
+    g.fillStyle = cor([150, 128, 92]); g.fillRect(0, 0, 128, 32);
+    g.fillStyle = cor([110, 40, 24]); g.fillRect(0, 0, 128, 4); g.fillRect(0, 28, 128, 4);
+    simbolo(g, 'sol', 64, 16, 11, '#e8b830');
+    for (const x of [24, 104]) simbolo(g, 'olho', x, 16, 9, '#3a2410');
+    for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,100,30,0.5)'; circulo(g, rnd() * 128, rnd() * 32, 2 + rnd() * 4); }
+  }, 18);
   const telaFaixas = tela(32, 32, g => {
     g.fillStyle = '#d8a828'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#2050a0'; for (let y = 0; y < 32; y += 8) g.fillRect(0, y, 32, 4);
@@ -563,7 +577,7 @@ window.Mundo3D = (() => {
   let nivel = null, descartar = [], blocos = {}, animandoBlocos = [], tochas = [], detritos = [], portais = [];
   let tempoLuzes = 0;
 
-  let altGrid = [], PAREDE = ALTURA;
+  let altGrid = [], PAREDE = ALTURA, portaoFolhas = [];
   const COR_AMB_SELVA = 0xb8c8b0;
   let nivelW = 0, nivelH = 0;
   const hA = (x, y) => { const r = altGrid[y | 0]; return r ? r[x | 0] || 0 : 0; };
@@ -660,13 +674,14 @@ window.Mundo3D = (() => {
     }
 
     // paredes: uma "malha repetida" para cada tipo de parede (rápido no celular)
-    const porTipo = {}, especiais = [];
+    const porTipo = {}, especiais = [], portaoCasas = [];
     let pir = null;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = mapa[y][x];
       if (!t) continue;
       if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
       if (t === 12) continue; // árvore: desenhada junto com a floresta
+      if (t === 13) { portaoCasas.push([x, y]); continue; }
       const hb = hA(x, y);
       if (t >= 5) especiais.push([x, y, hb]);
       if (t === 10) {
@@ -712,6 +727,31 @@ window.Mundo3D = (() => {
         }
       }
     }
+    // o portão grande da cidade: duas folhas de madeira, colunas altas e uma viga entalhada
+    portaoFolhas = [];
+    if (portaoCasas.length) {
+      portaoCasas.sort((a, b) => a[0] - b[0]);
+      const x0 = portaoCasas[0][0], x1 = portaoCasas[portaoCasas.length - 1][0] + 1, yy = portaoCasas[0][1];
+      const fora = (mapa[yy + 1] || [])[x0] === 0 ? 1 : -1; // lado de fora (de onde você vem)
+      const matP = new T.MeshLambertMaterial({ map: textura(telaPortao) }); descartar.push(matP, matP.map);
+      portaoCasas.forEach(([x, y], i) => {
+        const esquerda = i < portaoCasas.length / 2;
+        const pivo = new T.Group(); pivo.position.set(esquerda ? x : x + 1, 0, y + 0.5);
+        const folha = new T.Mesh(caixa(1, 1.95, 0.14), matP); folha.position.set(esquerda ? 0.5 : -0.5, 0.975, 0);
+        pivo.add(folha); nivel.add(pivo);
+        // abre para dentro da cidade (o contrário de "fora")
+        portaoFolhas.push({ pivo, giro: (esquerda ? 1 : -1) * fora, v: 0, alvo: 0 });
+      });
+      const matPedraP = matParede[2];
+      for (const x of [x0 - 1, x1]) {
+        const col = new T.Mesh(geoAltura(2.7), matPedraP); col.position.set(x + 0.5, 1.35, yy + 0.5); col.scale.set(1.05, 1, 1.05); nivel.add(col);
+        tochas.push({ h: 0, x: x + 0.5, z: yy + 0.5 + fora * 0.75, px: x + 0.5, pz: yy + 0.5 + fora * 0.58, dx: 0, dy: -fora, fx: x + 0.5, fz: yy + 0.5 + fora * 0.62, fase: x % 7 });
+      }
+      const matViga = new T.MeshLambertMaterial({ map: textura(telaVigaPortao) }); descartar.push(matViga, matViga.map);
+      const viga = new T.Mesh(new T.BoxGeometry(x1 - x0 + 2.2, 0.6, 1.1), [matPedraP, matPedraP, matPedraP, matPedraP, matViga, matViga]); descartar.push(viga.geometry);
+      viga.position.set((x0 + x1) / 2, 2.35, yy + 0.5); nivel.add(viga);
+    }
+
     // pirâmide de degraus coberta de musgo, com um templo no topo (como as da selva)
     const matPir = new T.MeshLambertMaterial({ map: textura(telaPiramide, 1, 1) }); descartar.push(matPir, matPir.map);
     const construirPiramide = (cx, cz, w, h, degrau) => {
@@ -906,6 +946,7 @@ window.Mundo3D = (() => {
     if (m) animandoBlocos.push({ m, v: 0 });
   }
   function abrirBau(b) { if (b.modelo) b.modelo.t = 0; }
+  function portao(aberto) { for (const f of portaoFolhas) f.alvo = aberto ? 1 : 0; }
   function abrirSarcofago(z) {
     if (!z.modelo) return;
     z.modelo.t = 0;
@@ -1082,6 +1123,11 @@ window.Mundo3D = (() => {
       b.m.position.y = (b.m.userData.hb || 0) + ALTURA / 2 - b.v * ALTURA;
       if (b.v >= 1) { b.m.removeFromParent(); animandoBlocos.splice(i, 1); }
     }
+    // portão da cidade (abre e fecha devagar, pesado)
+    for (const f of portaoFolhas) {
+      if (f.v !== f.alvo) f.v = f.alvo > f.v ? Math.min(f.alvo, f.v + dt * 0.9) : Math.max(f.alvo, f.v - dt * 1.6);
+      f.pivo.rotation.y = f.giro * (1 - (1 - f.v) ** 2) * Math.PI / 2 * 0.95;
+    }
     // portal
     texParede[7].offset.x = seg * 0.25; texParede[7].offset.y = Math.sin(seg) * 0.1;
     for (const p of portais) if (p.geometry.type === 'TorusGeometry') { p.position.y = (p.userData.hb || 0) + ALTURA + 0.2 + Math.sin(seg * 2) * 0.08; p.rotation.z = seg; }
@@ -1154,5 +1200,5 @@ window.Mundo3D = (() => {
 
   // objetos que entram no meio da fase
   const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles });
-  return { info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, disparo, desenhar, ALTURA };
+  return { info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, disparo, desenhar, ALTURA };
 })();

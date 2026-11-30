@@ -93,6 +93,7 @@
   let estado = 'inicio'; // inicio, fase, jogando, pausa, derrota, vitoria
   let nivelAtual = 0, mapa = [], mapaW = 0, mapaH = 0, visto = [];
   let monstros = [], itens = [], tiros = [], pedrasQuiz = [], baus = [];
+  let portao = null; // portão da cidade: abre quando você chega e fecha sozinho depois que você entra
   let sarcofagos = [], espinhos = [], placas = [], alavancas = [], alavIdx = 0, alavReset = 0, avisoMural = 0, danoEspinho = 0;
   const NOMES_SIMBOLO = { sol: '☀️ Sol', cobra: '🐍 Cobra', olho: '👁️ Olho', ankh: '☥ Ankh' };
   let tempoFase = 0, avisouNoite = false, passoAntes = 0;
@@ -108,7 +109,7 @@
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
   let chefeChamouAjuda = 0;
 
-  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12 };
+  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13 };
 
   function inventarioInicial() {
     J.vida = 100; J.arma = 'espada';
@@ -131,6 +132,7 @@
     mapaH = def.mapa.length; mapaW = def.mapa[0].length;
     mapa = []; visto = []; monstros = []; itens = []; tiros = []; pedrasQuiz = []; baus = [];
     sarcofagos = []; espinhos = []; placas = []; alavancas = []; alavIdx = 0; alavReset = 0;
+    portao = null;
     let il = 0;
     tempoFase = 0; avisouNoite = false;
     let ia = 0, iw = 0;
@@ -141,6 +143,7 @@
         const ch = def.mapa[y][x];
         const cx = x + 0.5, cy = y + 0.5;
         if (TILE[ch]) mapa[y][x] = TILE[ch];
+        if (ch === 'O') { if (!portao) portao = { casas: [], estado: 'fechado' }; portao.casas.push([x, y]); }
         else if (ch === '@') { J.x = cx; J.y = cy; J.a = def.angulo; }
         else if (MONSTROS[ch]) {
           const m = MONSTROS[ch];
@@ -486,7 +489,26 @@
     for (const z of lista) { if (n >= qtd) break; if (abrirSarcofago(z)) n++; }
     return n;
   }
+  function atualizarPortao() {
+    if (!portao) return;
+    const linha = portao.casas[0][1];
+    const cx = portao.casas.reduce((a, [x]) => a + x + 0.5, 0) / portao.casas.length;
+    const d = Math.hypot(cx - J.x, linha + 0.5 - J.y);
+    if (portao.estado === 'fechado' && J.y > linha + 0.5 && d < 2.6) {
+      portao.estado = 'aberto';
+      for (const [x, y] of portao.casas) mapa[y][x] = 0;
+      M.portao(true); sons.porta(); sons.alerta();
+      avisar('O portão da cidade perdida se abriu...', 2.5);
+    } else if (portao.estado === 'aberto' && J.y < linha - 0.9) {
+      // você entrou: o portão fecha sozinho atrás de você e não abre mais
+      portao.estado = 'trancado';
+      for (const [x, y] of portao.casas) mapa[y][x] = 13;
+      M.portao(false); sons.porta(); sons.sarcofago();
+      avisar('BUM! O portão se fechou sozinho atrás de você! Agora só dá para seguir em frente...', 3.5);
+    }
+  }
   function atualizarDesafios(dt) {
+    atualizarPortao();
     // sarcófagos: os comuns abrem quando você chega perto; depois sai um monstro
     for (const z of sarcofagos) {
       if (z.dorme && !z.guardiao && Math.hypot(z.x - J.x, z.y - J.y) < 2.4 && enxerga(J.x, J.y, z.x, z.y)) abrirSarcofago(z);
@@ -735,7 +757,7 @@
     for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
       if (!visto[y][x]) continue;
       const t = mapa[y][x];
-      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : '#b89a64';
+      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : '#b89a64';
       mctx.fillRect(x * c, y * c, c, c);
     }
     mctx.fillStyle = '#ff4030';
@@ -923,5 +945,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
 })();

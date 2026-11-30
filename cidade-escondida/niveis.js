@@ -10,13 +10,14 @@
 //  Z  sarcófago guardião: só abre se você errar a pergunta (ou quando o Faraó chama)
 //  a  artefato   w  arma nova   h  poção de vida   f  flechas   c  cristais   p  caixa de balas
 //  b  baú   k  chave   Q  Pedra das Perguntas   A  árvore da selva
+//  O  portão da cidade (abre quando você chega e fecha sozinho depois que você entra)
 //  x  espinhos que saem do chão   v  placa que dispara dardos das paredes   l  alavanca
 'use strict';
 
 const NIVEIS = [
   {
     nome: 'A Cidade Escondida',
-    objetivo: 'Explore a cidade perdida no meio da selva e entre nas casas. Ache os 3 artefatos, abra o portão do pátio e entre na pirâmide.',
+    objetivo: 'Entre pelo portão da cidade perdida na selva e explore as casas. Ache os 3 artefatos, abra o portão do pátio e entre na pirâmide.',
     ceu: true,
     chao: 'grama',
     escurece: 9,
@@ -65,7 +66,7 @@ const NIVEIS = [
       'M.#,,,,,#....#,,,,,#..............................#,,,,,#....#,,,f,#.M',
       'M.#######A...#######......#................#......#######....#######.M',
       'M.A..A.A......A....................................A..A..............M',
-      'M........M...................p....@.....p...................M........M',
+      'M........M...................p..........p...................M........M',
       'M.........s...............................................s..........M',
       'M.......A....A.....A....A.A.................A.......A...A............M',
       'M.#######....###D###....#######A.......###D###....#######...A###D###.M',
@@ -82,7 +83,15 @@ const NIVEIS = [
       'M.#,,,,,#....#,,b,,#....#,,,,,#.......A#,b,,,#....#,,,,,#............M',
       'M.#,h,,b#A...#,,,,,#....#,,,,,#A.......#,,,,,#...A#,,,,,#...........AM',
       'M.#######..A.#######A..A#######........#######....#######.A...A......M',
-      'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM',
+      'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMOOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA................A.A.AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA.A....A......A.A..A.AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA...h................AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA.A............A.....AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAAA...A.........A.AA.AAAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA....A.A..@..........AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAA....A............AA.AAAAAAAAAAAAAAAAAAAAAAAAA',
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     ],
   },
   {
