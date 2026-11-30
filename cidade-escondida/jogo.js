@@ -918,6 +918,10 @@
   clique('btn-menu-derrota', () => mudarEstado('inicio', 'tela-inicio'));
   clique('btn-tentar-de-novo', recomecarFase);
   clique('btn-jogar-de-novo', novoJogo);
+  const btnGraf = document.getElementById('btn-graficos');
+  const textoGraf = () => { btnGraf.textContent = 'Gráficos: ' + (M.qualidade() === 'realista' ? 'Realista' : 'Leve'); };
+  textoGraf();
+  clique('btn-graficos', () => { M.trocarQualidade(); textoGraf(); });
   clique('btn-som', () => {
     somLigado = !somLigado;
     document.getElementById('btn-som').textContent = 'Som: ' + (somLigado ? 'ligado' : 'desligado');

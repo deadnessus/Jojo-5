@@ -10,8 +10,14 @@ window.Mundo3D = (() => {
 
   // ------------------------------------------------------------------ Renderizador
   const cv = document.getElementById('tela');
-  const ren = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
+  const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   ren.setPixelRatio(1);
+  // Gráficos: 'realista' (imagem nítida, sombras do sol, cores de cinema) ou 'leve' (pixelado, rápido)
+  let qualidade = 'realista';
+  try { qualidade = localStorage.getItem('cidade-graficos') || 'realista'; } catch (e) { qualidade = 'realista'; }
+  ren.shadowMap.type = T.PCFSoftShadowMap;
+  const todasTexturas = [];
+  const celular = matchMedia('(pointer: coarse)').matches;
   ren.autoClear = false;
   ren.info.autoReset = false;
   const cena = new T.Scene();
@@ -23,10 +29,13 @@ window.Mundo3D = (() => {
   const solArma = new T.DirectionalLight(0xffd0a0, 2.4); solArma.position.set(-1, 2, 2); cenaArma.add(solArma);
 
   function redimensionar() {
-    // Resolução baixa de propósito: dá o visual "pixelado" dos jogos 3D antigos e fica leve no celular.
-    const esc = Math.min(1, 440 / Math.min(innerHeight, innerWidth * 1.2));
+    const real = qualidade === 'realista';
+    // leve: resolução baixa de propósito (visual pixelado, rápido no celular); realista: resolução da tela
+    const esc = real ? 1 : Math.min(1, 440 / Math.min(innerHeight, innerWidth * 1.2));
     const w = Math.max(160, Math.round(innerWidth * esc)), h = Math.max(120, Math.round(innerHeight * esc));
+    ren.setPixelRatio(real && !celular ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
     ren.setSize(w, h, false);
+    cv.style.imageRendering = real ? 'auto' : 'pixelated';
     const a = w / h;
     fovBase = a < 1 ? 88 : 72;
     cam.aspect = a; cam.fov = fovBase; cam.updateProjectionMatrix();
@@ -39,12 +48,14 @@ window.Mundo3D = (() => {
   const cor = (c, d = 0, a = 1) => `rgba(${Math.max(0, Math.min(255, c[0] + d)) | 0},${Math.max(0, Math.min(255, c[1] + d)) | 0},${Math.max(0, Math.min(255, c[2] + d)) | 0},${a})`;
   const TS = 64;
   function tela(w, h, desenhar, granulado = 0) {
-    const k = w <= 128 && h <= 128 ? 2 : 1; // texturas pequenas ganham o dobro de detalhe
+    const k = w <= 64 && h <= 128 ? 4 : w <= 128 && h <= 128 ? 2 : 1; // texturas pequenas ganham mais detalhe
     const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
     const g = c.getContext('2d'); g.scale(k, k); desenhar(g, w, h);
     if (granulado) {
       // manchas de sujeira e desgaste
       for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(20,12,4,${0.04 + rnd() * 0.07})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 3 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+      // pontinhos e manchinhas finas (pedra e terra de verdade são cheias de detalhe)
+      for (let i = 0; i < w * h * 0.06; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${rnd() * 0.18})` : `rgba(255,245,220,${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 0.5 + rnd() * 1.5, 0.5 + rnd()); }
       g.setTransform(1, 0, 0, 1, 0, 0);
       w *= k; h *= k;
       const d = g.getImageData(0, 0, w, h);
@@ -62,8 +73,11 @@ window.Mundo3D = (() => {
     t.colorSpace = T.SRGBColorSpace;
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.repeat.set(rx, ry);
-    t.magFilter = suave ? T.LinearFilter : T.NearestFilter;
+    t.magFilter = suave || qualidade === 'realista' ? T.LinearFilter : T.NearestFilter;
     t.minFilter = T.LinearMipmapLinearFilter;
+    t.anisotropy = qualidade === 'realista' ? Math.min(8, ren.capabilities.getMaxAnisotropy()) : 1;
+    t.userData.suave = suave;
+    todasTexturas.push(t);
     return t;
   }
   function circulo(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
@@ -333,6 +347,9 @@ window.Mundo3D = (() => {
   for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) texParede[k] = textura(telas[k]);
   const matParede = {};
   for (const k of [1, 2, 3, 4, 5, 6, 8]) matParede[k] = new T.MeshLambertMaterial({ map: texParede[k], vertexColors: k !== 5 && k !== 6 });
+  // relevo: a própria textura vira "altura" (o rejunte fica fundo, os tijolos saltam)
+  const relevo = (m, k = 1) => { if (m && m.map) { m.bumpMap = m.map; m.bumpScale = k; } return m; };
+  for (const k in matParede) if (k !== '7') relevo(matParede[k], 2.5);
   matParede[7] = new T.MeshBasicMaterial({ map: texParede[7] });
   const texBrilho = textura(telaBrilho, 1, 1, true);
   const texChama = textura(telaChama, 1, 1, true);
@@ -604,7 +621,7 @@ window.Mundo3D = (() => {
 
     // chão e teto
     const texChao = textura(telasChao[def.chao], W, H); descartar.push(texChao);
-    const chao = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshLambertMaterial({ map: texChao }));
+    const chao = new T.Mesh(new T.PlaneGeometry(W, H), relevo(new T.MeshLambertMaterial({ map: texChao }), 1.5));
     chao.rotation.x = -Math.PI / 2; chao.position.set(W / 2, 0, H / 2); nivel.add(chao);
     descartar.push(chao.geometry, chao.material);
     if (!ceuAberto) {
@@ -770,7 +787,7 @@ window.Mundo3D = (() => {
     }
 
     // pirâmide de degraus coberta de musgo, com um templo no topo (como as da selva)
-    const matPir = new T.MeshLambertMaterial({ map: textura(telaPiramide, 1, 1) }); descartar.push(matPir, matPir.map);
+    const matPir = relevo(new T.MeshLambertMaterial({ map: textura(telaPiramide, 1, 1) }), 2.5); descartar.push(matPir, matPir.map);
     const construirPiramide = (cx, cz, w, h, degrau) => {
       const recuo = 0.75; let k = 0;
       for (; Math.min(w, h) - 2 * recuo * k >= 3.2; k++) {
@@ -799,7 +816,7 @@ window.Mundo3D = (() => {
       const deco = [[-10, 14, 11], [W + 9, 22, 13], [-9, 44, 10], [W + 10, 48, 9], [18, -10, 11], [52, -11, 14], [34, H + 10, 12]];
       for (const [cx, cz, t] of deco) construirPiramide(cx, cz, t, t, 1.05);
       const torres = [[-5, 30, 7], [W + 5, 8, 9], [9, -6, 8], [W + 6, 36, 7], [58, H + 6, 8], [-6, 2, 6]];
-      const matRocha = new T.MeshLambertMaterial({ map: textura(telaRocha, 2, 2) }); descartar.push(matRocha, matRocha.map);
+      const matRocha = relevo(new T.MeshLambertMaterial({ map: textura(telaRocha, 2, 2) }), 3); descartar.push(matRocha, matRocha.map);
       for (const [x, z, alt] of torres) {
         const gg = new T.CylinderGeometry(0.7 + rnd() * 0.3, 1.4, alt, 6); descartar.push(gg);
         const m = new T.Mesh(gg, matRocha); m.position.set(x, alt / 2, z); m.rotation.y = rnd() * 3; nivel.add(m);
@@ -818,7 +835,7 @@ window.Mundo3D = (() => {
     }
     if (arvores.length) {
       const n = arvores.length;
-      const matTronco = new T.MeshLambertMaterial({ map: textura(telaCasca, 1, 2) });
+      const matTronco = relevo(new T.MeshLambertMaterial({ map: textura(telaCasca, 1, 2) }), 3);
       const matFolha = new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
       descartar.push(matTronco, matTronco.map, matFolha);
       const geoTronco = new T.CylinderGeometry(0.1, 0.17, 2.4, 6).translate(0, 1.2, 0);
@@ -947,9 +964,49 @@ window.Mundo3D = (() => {
       const b = brilho(0xffd040, 0.6, 0.5); b.position.set(q.x, hq + 1.0, q.y); nivel.add(b); q.brilho = b;
     }
     tempoLuzes = 0;
+    temSol = ceuAberto;
+    prepararSombras(nivel);
+    aplicarQualidade();
+  }
+  let temSol = false;
+  // quem faz e quem recebe sombra
+  function prepararSombras(raiz) {
+    raiz.traverse(o => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const transparente = mats.some(m => m.transparent || m.alphaTest > 0 || m.isMeshBasicMaterial);
+      o.castShadow = !transparente;
+      o.receiveShadow = !mats.some(m => m.transparent);
+    });
+  }
+  // sol com sombra (só na cidade, que é a céu aberto)
+  sol.shadow.mapSize.set(celular ? 1024 : 2048, celular ? 1024 : 2048);
+  sol.shadow.camera.left = -18; sol.shadow.camera.right = 18; sol.shadow.camera.top = 18; sol.shadow.camera.bottom = -18;
+  sol.shadow.camera.near = 1; sol.shadow.camera.far = 60;
+  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.03;
+  function aplicarQualidade() {
+    const real = qualidade === 'realista';
+    ren.toneMapping = real ? T.ACESFilmicToneMapping : T.NoToneMapping;
+    ren.toneMappingExposure = real ? 1.25 : 1;
+    const sombras = real && temSol;
+    if (ren.shadowMap.enabled !== sombras || sol.castShadow !== sombras) {
+      ren.shadowMap.enabled = sombras; sol.castShadow = sombras;
+      cena.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+    }
+    for (const t of todasTexturas) {
+      const f = t.userData.suave || real ? T.LinearFilter : T.NearestFilter;
+      if (t.magFilter !== f) { t.magFilter = f; t.anisotropy = real ? Math.min(8, ren.capabilities.getMaxAnisotropy()) : 1; t.needsUpdate = true; }
+    }
+    redimensionar();
+  }
+  function trocarQualidade() {
+    qualidade = qualidade === 'realista' ? 'leve' : 'realista';
+    try { localStorage.setItem('cidade-graficos', qualidade); } catch (e) { /* sem memória no navegador: vale só agora */ }
+    aplicarQualidade();
+    return qualidade;
   }
 
-  function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, m.z || 0, m.y); nivel.add(mod.g); m.modelo = mod; }
+  function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, m.z || 0, m.y); nivel.add(mod.g); m.modelo = mod; prepararSombras(mod.g); }
   function addItem(it) {
     it.h = hA(it.x, it.y);
     const mod = criarItem(it); mod.g.position.set(it.x, it.h + 0.35, it.y); nivel.add(mod.g); it.modelo = mod;
@@ -1013,13 +1070,15 @@ window.Mundo3D = (() => {
     }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, cam.position.y + 0.1, J.y);
-    sol.target.position.set(J.x, 0, J.y); sol.position.set(J.x - 6, 5, J.y + 3);
+    { const sx = Math.round(cam.position.x), sz = Math.round(cam.position.z); sol.target.position.set(sx, 0, sz); sol.position.set(sx - 12, 18, sz + 7); }
     // noite: na cidade o céu escurece aos poucos
     if (base) {
       const n = base.ceu ? (J.noite || 0) : 0;
-      ambiente.intensity = base.amb * (1 - n * 0.7);
+      // no modo realista o sol manda mais e a luz espalhada é mais fraca: aparecem as sombras
+      const real = qualidade === 'realista', kA = real && base.ceu ? 0.45 : 1, kS = real && base.ceu ? 2.4 : 1, kH = real && base.ceu ? 0.6 : 1;
+      ambiente.intensity = base.amb * kA * (1 - n * 0.7);
       ambiente.color.setHex(base.ceu ? COR_AMB_SELVA : 0x9a8a78).lerp(auxCor.setHex(0x6070a8), n);
-      hemis.intensity = base.hemis * (1 - n * 0.9); sol.intensity = base.sol * (1 - n);
+      hemis.intensity = base.hemis * kH * (1 - n * 0.9); sol.intensity = base.sol * kS * (1 - n);
       cena.fog.color.copy(base.nevoa).lerp(auxCor.setRGB(0.03, 0.035, 0.07), n);
       cena.fog.far = base.longe - (base.longe - 15) * n;
       ceu.material.color.setRGB(1 - n * 0.8, 1 - n * 0.78, 1 - n * 0.6);
@@ -1216,6 +1275,6 @@ window.Mundo3D = (() => {
   }
 
   // objetos que entram no meio da fase
-  const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles });
-  return { info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, disparo, desenhar, ALTURA };
+  const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles, sombra: ren.shadowMap.enabled, solSombra: sol.castShadow, sol: sol.intensity, amb: ambiente.intensity, hemis: hemis.intensity, temSol, qualidade });
+  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, disparo, desenhar, ALTURA };
 })();
