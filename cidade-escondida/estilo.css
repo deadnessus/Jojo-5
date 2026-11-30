@@ -49,6 +49,18 @@ html, body {
 .barra { width: 110px; height: 12px; background: #3a1010; border: 1px solid #000; }
 #barra-vida { height: 100%; width: 100%; background: linear-gradient(#ff6a4a, #b3200f); transition: width .15s; }
 #municao { color: #9fe4ff; }
+#vida-num { font-size: 13px; color: #ffd6c8; min-width: 52px; }
+.barra-xp { width: 80px; height: 8px; background: #1a2440; }
+#barra-xp { height: 100%; width: 0; background: linear-gradient(#a8f0ff, #3a90e0); transition: width .3s; }
+#xp-ganho {
+  position: absolute; left: 50%; top: 56%; transform: translateX(-50%); pointer-events: none;
+  font-weight: bold; font-size: 18px; color: #a8f0ff; text-shadow: 2px 2px 0 #000; opacity: 0;
+}
+#xp-ganho.mostra { animation: subirXP 1.1s ease-out; }
+@keyframes subirXP { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -40px); } }
+.painel button.poder { display: flex; flex-direction: column; gap: 2px; width: min(440px, 100%); text-align: left; padding: 10px 14px; }
+.poder-nome { font-size: 21px; }
+.poder-desc { font-size: 15px; font-weight: normal; }
 
 #mapa {
   position: absolute; top: 8px; left: 8px; width: 160px; height: 160px;
@@ -126,6 +138,8 @@ h3 { margin: 4px 0; color: #ffcf6a; }
 #quiz-resultado { font-size: 20px; font-weight: bold; color: #ffe9a8; }
 
 @media (max-height: 420px) {
+  .painel button.poder { padding: 6px 12px; margin: 5px auto; }
+  .poder-nome { font-size: 17px; } .poder-desc { font-size: 13px; }
   #mapa { width: 110px; height: 110px; }
   #quiz-pergunta { font-size: 19px; margin: 2px 0 6px; }
   .painel button.resposta { font-size: 16px; padding: 7px; margin: 5px auto; }

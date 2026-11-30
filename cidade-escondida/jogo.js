@@ -109,7 +109,19 @@
     const r = alturas[y | 0]; return r ? r[x | 0] || 0 : 0;
   };
   const PASSO_MAX = 0.45; // o quanto dá para subir sem pular (um degrau)
-  const J = { z: 0, vz: 0, noChao: true, lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
+  // níveis: derrotar monstros dá XP; ao subir de nível você escolhe um poder
+  const XP_MONSTRO = { esq: 10, mum: 20, far: 100 };
+  const xpParaSubir = n => 30 + (n - 1) * 20;
+  const HABILIDADES = {
+    rapido: { icone: '🏃', nome: 'Pernas Rápidas', desc: 'Você anda 25% mais rápido.' },
+    puloDuplo: { icone: '🦘', nome: 'Pulo Duplo', desc: 'Aperte pular de novo no ar para pular mais alto.' },
+    escudo: { icone: '🛡️', nome: 'Escudo de Ouro', desc: 'Os monstros e armadilhas tiram 25% menos vida.' },
+    ligeiro: { icone: '⚡', nome: 'Mãos Ligeiras', desc: 'Você ataca 25% mais rápido.' },
+    ima: { icone: '🧲', nome: 'Ímã de Tesouros', desc: 'Pega itens e abre baús de mais longe.' },
+    cura: { icone: '💚', nome: 'Cura Sozinha', desc: 'A vida volta devagar, sozinha.' },
+  };
+  let subidasPendentes = 0, opcaoEspecial = null;
+  const J = { nivel: 1, xp: 0, forca: 0, vidaMax: 100, hab: {}, usouDuplo: false, z: 0, vz: 0, noChao: true, lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
   let tempoTotal = 0, derrotados = 0, artefatosTotal = 0;
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
@@ -118,15 +130,16 @@
   const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13, K: 14, '^': 0 };
 
   function inventarioInicial() {
-    J.vida = 100; J.arma = 'espada';
+    J.vida = 100; J.vidaMax = 100; J.nivel = 1; J.xp = 0; J.forca = 0; J.hab = {}; subidasPendentes = 0; J.arma = 'espada';
     J.tem = { espada: true, pistola: false, arco: false, cajado: false };
     J.mun = { balas: 0, flechas: 0, cristais: 0 };
     tempoTotal = 0; derrotados = 0; artefatosTotal = 0; quizCertos = 0; quizFeitos = 0;
   }
   function guardarInventario() {
-    guardado = { vida: Math.max(J.vida, 60), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal, quizCertos, quizFeitos };
+    guardado = { nivel: J.nivel, xp: J.xp, forca: J.forca, vidaMax: J.vidaMax, hab: { ...J.hab }, vida: Math.max(J.vida, J.vidaMax * 0.6), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal, quizCertos, quizFeitos };
   }
   function restaurarInventario() {
+    J.nivel = guardado.nivel; J.xp = guardado.xp; J.forca = guardado.forca; J.vidaMax = guardado.vidaMax; J.hab = { ...guardado.hab }; subidasPendentes = 0;
     J.vida = guardado.vida; J.arma = guardado.arma; J.tem = { ...guardado.tem }; J.mun = { ...guardado.mun };
     derrotados = guardado.derrotados; artefatosTotal = guardado.artefatosTotal;
     quizCertos = guardado.quizCertos; quizFeitos = guardado.quizFeitos;
@@ -234,6 +247,11 @@
       if (e.code === 'KeyF' || e.code === 'KeyL') alternarLanterna();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
+    else if (estado === 'nivel') {
+      if (e.code === 'Digit1' || e.code === 'Numpad1') escolherPoder('forca');
+      if (e.code === 'Digit2' || e.code === 'Numpad2') escolherPoder('vida');
+      if (e.code === 'Digit3' || e.code === 'Numpad3') escolherPoder('especial');
+    }
     else if (estado === 'quiz') {
       if (/^(Digit|Numpad)[1-3]$/.test(e.code)) responder(+e.code.slice(-1) - 1);
       if (e.code === 'Enter' || e.code === 'Space') { fecharQuiz(); e.preventDefault(); }
@@ -252,6 +270,8 @@
   addEventListener('mouseup', () => { if (!usouToque) atacarSegurado = false; });
   addEventListener('mousemove', e => { if (document.pointerLockElement === cv) { mouseDX += e.movementX; mouseDY += e.movementY; } });
   document.addEventListener('pointerlockchange', () => {
+    // o mouse só fica preso durante o jogo (numa tela de escolha ele precisa clicar)
+    if (document.pointerLockElement && estado !== 'jogando') { document.exitPointerLock(); return; }
     if (!document.pointerLockElement && estado === 'jogando') pausar();
   });
 
@@ -325,8 +345,9 @@
   btnMirar.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); alternarMira(); }, { passive: false });
   btnMirar.addEventListener('click', () => { if (!usouToque) alternarMira(); });
   function pular() {
-    if (estado !== 'jogando' || !J.noChao) return;
-    J.vz = 6.2; J.noChao = false; sons.pulo();
+    if (estado !== 'jogando') return;
+    if (J.noChao) { J.vz = 6.2; J.noChao = false; J.usouDuplo = false; sons.pulo(); }
+    else if (J.hab.puloDuplo && !J.usouDuplo) { J.vz = 5.6; J.usouDuplo = true; sons.pulo(); }
   }
   const btnPular = document.getElementById('btn-pular');
   btnPular.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); iniciarSom(); pular(); }, { passive: false });
@@ -342,6 +363,8 @@
   function alternarMapa() { mostrarMapa = !mostrarMapa; atualizarVisibilidade(); }
 
   // ------------------------------------------------------------------ Ações
+  const dano = A => A.dano * (1 + 0.35 * J.forca);
+  const esperaArma = A => A.espera * (J.hab.ligeiro ? 0.75 : 1);
   function atacar() {
     if (estado !== 'jogando' || J.espera > 0) return;
     const A = ARMAS[J.arma];
@@ -351,9 +374,9 @@
         J.arma = 'espada'; J.espera = 0.3; return;
       }
       J.mun[A.municao]--;
-      if (A.instantaneo) { disparar(A); J.espera = A.espera; J.anim = A.espera; return; }
+      if (A.instantaneo) { disparar(A); J.espera = esperaArma(A); J.anim = A.espera; return; }
       const dx = Math.cos(J.a), dy = Math.sin(J.a);
-      const t = { x: J.x + dx * 0.3, y: J.y + dy * 0.3, alt: J.z + 0.55, dx, dy, v: A.veloc, dano: A.dano, meu: true, tipo: A.tiro, vida: 3 };
+      const t = { x: J.x + dx * 0.3, y: J.y + dy * 0.3, alt: J.z + 0.55, dx, dy, v: A.veloc, dano: dano(A), meu: true, tipo: A.tiro, vida: 3 };
       tiros.push(t); M.addTiro(t);
       sons[A.tiro === 'fogo' ? 'fogo' : 'flecha']();
     } else {
@@ -366,11 +389,11 @@
         let ang = Math.atan2(dy, dx) - J.a;
         ang = Math.atan2(Math.sin(ang), Math.cos(ang));
         if (Math.abs(ang) > A.cone) continue;
-        ferir(m, A.dano, dx / d, dy / d); acertou = true;
+        ferir(m, dano(A), dx / d, dy / d); acertou = true;
       }
       if (acertou) sons.acerto();
     }
-    J.espera = A.espera; J.anim = A.espera;
+    J.espera = esperaArma(A); J.anim = A.espera;
   }
 
   // A pistola acerta na hora o primeiro monstro na frente da mira (ou a parede)
@@ -385,7 +408,7 @@
       if (lado < (m.chefe ? 0.55 : 0.33) && t < melhor && enxerga(J.x, J.y, m.x, m.y)) { melhor = t; alvo = m; }
     }
     let hx, hy;
-    if (alvo) { hx = J.x + cx * (melhor - 0.25); hy = J.y + cy * (melhor - 0.25); ferir(alvo, A.dano, cx, cy); sons.acerto(); }
+    if (alvo) { hx = J.x + cx * (melhor - 0.25); hy = J.y + cy * (melhor - 0.25); ferir(alvo, dano(A), cx, cy); sons.acerto(); }
     else {
       let t = 0.2; while (t < 30 && !solido(J.x + cx * t, J.y + cy * t)) t += 0.04;
       hx = J.x + cx * (t - 0.04); hy = J.y + cy * (t - 0.04); sons.ricochete();
@@ -399,6 +422,7 @@
     if (!m.chefe) { const kx = m.x + nx * 0.25, ky = m.y + ny * 0.25; if (livre(kx, ky, 0.3)) { m.x = kx; m.y = ky; } }
     if (m.vida <= 0) {
       m.morrendo = 0.001; derrotados++;
+      ganharXP(XP_MONSTRO[m.tipo] || 10);
       if (m.tipo === 'esq') sons.ossos(); else sons.gemido();
       if (m.chefe) {
         novoItem({ x: m.x, y: m.y, tipo: 'artefato', nome: 'coroa' });
@@ -415,9 +439,16 @@
   }
 
   function novoItem(it) { itens.push(it); M.addItem(it); }
+  function ganharXP(q) {
+    J.xp += q;
+    const el = document.getElementById('xp-ganho');
+    el.textContent = `+${q} XP`; el.classList.remove('mostra'); void el.offsetWidth; el.classList.add('mostra');
+    while (J.xp >= xpParaSubir(J.nivel + subidasPendentes)) { J.xp -= xpParaSubir(J.nivel + subidasPendentes); subidasPendentes++; }
+  }
   function novoMonstro(m) { monstros.push(m); M.addMonstro(m); }
 
   function machucarJogador(dano) {
+    if (J.hab.escudo) dano *= 0.75;
     J.vida -= dano; J.dor = 0.4; sons.dor();
     if (J.vida <= 0) { J.vida = 0; perder(); }
   }
@@ -434,8 +465,8 @@
       if (it.nome === 'cajado') J.mun.cristais += 8;
       avisar(`Você pegou: ${ARMAS[it.nome].nome}!`, 2.5);
     } else if (it.tipo === 'pocao') {
-      if (J.vida >= 100) return false;
-      J.vida = Math.min(100, J.vida + 30); sons.item(); avisar('+30 de vida', 1.2);
+      if (J.vida >= J.vidaMax) return false;
+      J.vida = Math.min(J.vidaMax, J.vida + 30); sons.item(); avisar('+30 de vida', 1.2);
     } else if (it.tipo === 'flechas') { J.mun.flechas += 8; sons.item(); avisar('+8 flechas', 1.2); }
     else if (it.tipo === 'balas') { J.mun.balas += 10; sons.item(); avisar('+10 balas', 1.2); }
     else if (it.tipo === 'cristais') { J.mun.cristais += 5; sons.item(); avisar('+5 cristais do sol', 1.2); }
@@ -447,7 +478,7 @@
   function abrirBau(b) {
     b.aberto = true; M.abrirBau(b); sons.bau();
     const opcoes = [];
-    if (J.vida < 100) opcoes.push(['+30 de vida', () => { J.vida = Math.min(100, J.vida + 30); }]);
+    if (J.vida < J.vidaMax) opcoes.push(['+30 de vida', () => { J.vida = Math.min(J.vidaMax, J.vida + 30); }]);
     opcoes.push(['+12 balas', () => { J.mun.balas += 12; }]);
     if (J.tem.arco || nivelAtual === 0) opcoes.push(['+8 flechas', () => { J.mun.flechas += 8; }]);
     if (J.tem.cajado || nivelAtual > 0) opcoes.push(['+5 cristais do sol', () => { J.mun.cristais += 5; }]);
@@ -605,7 +636,7 @@
     if (Math.hypot(joyX, joyY) > 0.15) { fr -= joyY; lado += joyX; }
     const len = Math.hypot(fr, lado);
     if (len > 1) { fr /= len; lado /= len; }
-    const vel = 3.1 * dt;
+    const vel = 3.1 * dt * (J.hab.rapido ? 1.25 : 1);
     const mx = (fx * fr - fy * lado) * vel, my = (fy * fr + fx * lado) * vel;
     if (podeAndar(J.x + mx, J.y)) J.x += mx;
     if (podeAndar(J.x, J.y + my)) J.y += my;
@@ -633,7 +664,9 @@
       if (!J.lanterna) avisar(def.ceu ? 'Está ficando escuro! Ligue a lanterna 🔦 (tecla F)' : 'Aqui dentro é escuro. Use a lanterna 🔦 (tecla F)', 3);
     }
     J.coice = Math.max(0, J.coice - dt * 6);
-    for (const b of baus) if (!b.aberto && Math.hypot(b.x - J.x, b.y - J.y) < 0.95 && Math.abs(J.z - hChao(b.x, b.y)) < 0.9) abrirBau(b);
+    if (J.hab.cura && J.vida < J.vidaMax) J.vida = Math.min(J.vidaMax, J.vida + dt * 0.8);
+    const alcancePegar = J.hab.ima ? 1.7 : 0;
+    for (const b of baus) if (!b.aberto && Math.hypot(b.x - J.x, b.y - J.y) < Math.max(0.95, alcancePegar) && Math.abs(J.z - hChao(b.x, b.y)) < 0.9) abrirBau(b);
 
     // portas e portal
     const px = J.x | 0, py = J.y | 0;
@@ -674,7 +707,7 @@
     // itens
     for (let i = itens.length - 1; i >= 0; i--) {
       const it = itens[i];
-      if (Math.hypot(it.x - J.x, it.y - J.y) < 0.55 && Math.abs(J.z - hChao(it.x, it.y)) < 0.9 && pegar(it)) { M.remover(it); itens.splice(i, 1); }
+      if (Math.hypot(it.x - J.x, it.y - J.y) < Math.max(0.55, alcancePegar) && Math.abs(J.z - hChao(it.x, it.y)) < 0.9 && pegar(it)) { M.remover(it); itens.splice(i, 1); }
     }
 
     // monstros
@@ -781,10 +814,13 @@
     const A = ARMAS[J.arma];
     const mun = A.municao ? ({ flechas: '🏹 ', cristais: '🔥 ', balas: 'balas: ' }[A.municao] + J.mun[A.municao]) : '';
     const chave = J.chave ? 1 : 0;
-    const txt = `${J.vida | 0}|${A.nome}|${mun}|${J.artefatos}/${J.precisa}|${chave}`;
+    const txt = `${J.vida | 0}|${J.vidaMax}|${J.nivel}|${J.xp}|${A.nome}|${mun}|${J.artefatos}/${J.precisa}|${chave}`;
     if (txt === hudAntes) return;
     hudAntes = txt;
-    document.getElementById('barra-vida').style.width = Math.max(0, J.vida) + '%';
+    document.getElementById('barra-vida').style.width = Math.max(0, J.vida / J.vidaMax * 100) + '%';
+    document.getElementById('vida-num').textContent = `${Math.ceil(J.vida)}/${J.vidaMax}`;
+    document.getElementById('nivel-texto').textContent = `Nv ${J.nivel}`;
+    document.getElementById('barra-xp').style.width = Math.min(100, J.xp / xpParaSubir(J.nivel) * 100) + '%';
     document.getElementById('nome-arma').textContent = A.nome;
     document.getElementById('municao').textContent = mun;
     document.getElementById('artefatos').textContent = `🏺 ${J.artefatos}/${J.precisa}`;
@@ -849,7 +885,7 @@
     bc.classList.remove('escondido');
   }
   function premio() {
-    if (J.vida < 70) { J.vida = Math.min(100, J.vida + 40); return 'Você ganhou +40 de vida!'; }
+    if (J.vida < J.vidaMax * 0.7) { J.vida = Math.min(J.vidaMax, J.vida + 40); return 'Você ganhou +40 de vida!'; }
     if (J.tem.cajado && (!J.tem.arco || Math.random() < 0.5)) { J.mun.cristais += 6; return 'Você ganhou +6 cristais do sol!'; }
     if (J.tem.pistola && Math.random() < 0.6) { J.mun.balas += 15; return 'Você ganhou +15 balas!'; }
     J.mun.flechas += 10; return 'Você ganhou +10 flechas!';
@@ -863,12 +899,48 @@
   botoesResp.forEach((b, i) => b.addEventListener('click', () => responder(i)));
   document.getElementById('btn-quiz-continuar').addEventListener('click', fecharQuiz);
 
+  // ------------------------------------------------------------------ Subir de nível
+  function abrirSubirNivel() {
+    subidasPendentes--; J.nivel++;
+    sons.vitoria();
+    const livres = Object.keys(HABILIDADES).filter(k => !J.hab[k]);
+    opcaoEspecial = livres.length ? livres[Math.floor(Math.random() * livres.length)] : null;
+    document.getElementById('nivel-titulo').textContent = `⭐ Nível ${J.nivel}!`;
+    document.getElementById('poder-forca-desc').textContent = `Suas armas batem mais forte (força ${J.forca} → ${J.forca + 1}).`;
+    document.getElementById('poder-vida-desc').textContent = `Vida máxima ${J.vidaMax} → ${J.vidaMax + 25}, e a vida enche toda.`;
+    if (opcaoEspecial) {
+      const h = HABILIDADES[opcaoEspecial];
+      document.getElementById('poder-especial-nome').textContent = `${h.icone} ${h.nome}`;
+      document.getElementById('poder-especial-desc').textContent = h.desc;
+    } else {
+      document.getElementById('poder-especial-nome').textContent = '🍀 Sorte';
+      document.getElementById('poder-especial-desc').textContent = '+20 balas, +10 flechas e +6 cristais.';
+    }
+    mudarEstado('nivel', 'tela-nivel');
+  }
+  function escolherPoder(qual) {
+    if (estado !== 'nivel') return;
+    let txt;
+    if (qual === 'forca') { J.forca++; txt = 'Força aumentou! 💪'; }
+    else if (qual === 'vida') { J.vidaMax += 25; J.vida = J.vidaMax; txt = 'Vida máxima aumentou! ❤️'; }
+    else if (opcaoEspecial) { J.hab[opcaoEspecial] = true; txt = `Nova habilidade: ${HABILIDADES[opcaoEspecial].nome}!`; }
+    else { J.mun.balas += 20; J.mun.flechas += 10; J.mun.cristais += 6; txt = 'Sorte! Munição extra.'; }
+    sons.tesouro(); iniciarSom();
+    hudAntes = '';
+    avisar(txt, 2.2);
+    if (subidasPendentes > 0) { abrirSubirNivel(); return; } // subiu mais de um nível de uma vez
+    mudarEstado('jogando', null); travarMouse();
+  }
+  document.getElementById('btn-poder-forca').addEventListener('click', () => escolherPoder('forca'));
+  document.getElementById('btn-poder-vida').addEventListener('click', () => escolherPoder('vida'));
+  document.getElementById('btn-poder-habilidade').addEventListener('click', () => escolherPoder('especial'));
+
   // ------------------------------------------------------------------ Telas
-  const paineis = ['tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
+  const paineis = ['tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-nivel', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
   function mostrar(id) { for (const p of paineis) document.getElementById(p).classList.toggle('escondido', p !== id); }
   function atualizarVisibilidade() {
     const jogando = estado === 'jogando';
-    document.getElementById('hud').classList.toggle('escondido', !(jogando || estado === 'pausa' || estado === 'quiz'));
+    document.getElementById('hud').classList.toggle('escondido', !(jogando || estado === 'pausa' || estado === 'quiz' || estado === 'nivel'));
     document.getElementById('botoes-topo').classList.toggle('escondido', !jogando);
     document.getElementById('toque').classList.toggle('escondido', !(jogando && usouToque));
     document.getElementById('mapa').classList.toggle('escondido', !(jogando && mostrarMapa));
@@ -901,7 +973,7 @@
   function perder() { mudarEstado('derrota', 'tela-derrota'); }
   function vencer() {
     const min = Math.floor(tempoTotal / 60), seg = Math.floor(tempoTotal % 60);
-    document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal} · Perguntas certas: ${quizCertos} de ${quizFeitos}`;
+    document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal} · Perguntas certas: ${quizCertos} de ${quizFeitos} · Nível ${J.nivel}`;
     sons.vitoria();
     mudarEstado('vitoria', 'tela-vitoria');
   }
@@ -949,8 +1021,9 @@
     const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (estado === 'jogando') atualizar(dt);
     else if (estado === 'inicio') J.a += dt * 0.15;
-    const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz';
+    const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz' || estado === 'nivel';
     M.desenhar({ vistaAerea: estado === 'inicio' || estado === 'como', hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
+    if (estado === 'jogando' && subidasPendentes > 0) abrirSubirNivel();
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
     document.getElementById('dano').style.opacity = Math.min(0.9, J.dor * 2.2);
     requestAnimationFrame(quadro);
@@ -958,5 +1031,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
 })();

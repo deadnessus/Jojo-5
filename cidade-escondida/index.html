@@ -16,6 +16,11 @@
     <div class="hud-bloco" id="hud-vida">
       <span class="hud-rotulo">Vida</span>
       <div class="barra"><div id="barra-vida"></div></div>
+      <span id="vida-num">100/100</span>
+    </div>
+    <div class="hud-bloco" id="hud-nivel">
+      <span id="nivel-texto" class="hud-rotulo">Nv 1</span>
+      <div class="barra barra-xp"><div id="barra-xp"></div></div>
     </div>
     <div class="hud-bloco" id="hud-arma">
       <span id="nome-arma">Adaga</span>
@@ -29,6 +34,7 @@
 
   <canvas id="mapa" width="160" height="160" class="escondido"></canvas>
   <div id="aviso"></div>
+  <div id="xp-ganho"></div>
 
   <div id="toque" class="escondido">
     <div id="joy-base"><div id="joy-pino"></div></div>
@@ -78,6 +84,7 @@
       </div>
       <p>Encontrou uma <b>Pedra das Perguntas</b> 🗿? Chegue perto e responda: quem acerta abre <b>passagens secretas</b> e ganha prêmios. Quem erra acorda os guardiões!</p>
       <p>Cuidado com as <b>armadilhas</b>: espinhos saem do chão (passe quando descerem) e placas no chão disparam dardos das paredes. Os monstros saem dos <b>sarcófagos</b>. Na pirâmide, puxe as <b>alavancas</b> na ordem que o mural mostra.</p>
+      <p>Derrote monstros para ganhar <b>XP</b> e <b>subir de nível</b>. A cada nível você escolhe um poder: mais força, mais vida ou uma habilidade especial.</p>
       <p>Abra os <b>baús</b> para ganhar balas, flechas e vida. Quando escurecer, ligue a <b>lanterna</b>.</p>
       <p>Pegue <b>armas</b>: pistola, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
       <button id="btn-voltar-inicio" type="button">Voltar</button>
@@ -106,6 +113,16 @@
       <p id="quiz-resultado" class="escondido"></p>
       <button id="btn-quiz-continuar" class="grande escondido" type="button">Continuar</button>
       <p id="quiz-dica" class="dica">Acerte para ganhar um prêmio. Se errar, os guardiões acordam!</p>
+    </div>
+  </section>
+
+  <section id="tela-nivel" class="painel escondido">
+    <div class="cartao">
+      <h2 id="nivel-titulo">⭐ Nível 2!</h2>
+      <p class="sub">Você derrotou monstros e subiu de nível. Escolha <b>um</b> poder:</p>
+      <button id="btn-poder-forca" class="poder" type="button"><span class="poder-nome">💪 Força</span><span id="poder-forca-desc" class="poder-desc"></span></button>
+      <button id="btn-poder-vida" class="poder" type="button"><span class="poder-nome">❤️ Vida</span><span id="poder-vida-desc" class="poder-desc"></span></button>
+      <button id="btn-poder-habilidade" class="poder" type="button"><span id="poder-especial-nome" class="poder-nome">✨</span><span id="poder-especial-desc" class="poder-desc"></span></button>
     </div>
   </section>
 
