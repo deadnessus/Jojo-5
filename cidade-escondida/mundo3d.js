@@ -92,7 +92,12 @@ window.Mundo3D = (() => {
 
   // ------------------------------------------------------------------ Texturas
   const telas = {};
-  telas[1] = tela(TS, TS, g => { tijolos(g, [168, 128, 82], [70, 52, 34], 16, 2); rachaduras(g, 3); }, 26);
+  telas[1] = tela(TS, TS, g => {
+    tijolos(g, [156, 126, 86], [64, 52, 34], 16, 2); rachaduras(g, 3);
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(${50 + rnd() * 30},${96 + rnd() * 40},${30 + rnd() * 20},0.55)`; circulo(g, rnd() * TS, rnd() * TS, 2 + rnd() * 5); }
+    g.strokeStyle = 'rgba(46,96,30,0.85)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) { let x = rnd() * TS, y = 0; g.beginPath(); g.moveTo(x, y); while (y < 30 + rnd() * 30) { y += 4; x += (rnd() - 0.5) * 4; g.lineTo(x, y); } g.stroke(); }
+  }, 26);
   telas[2] = tela(TS, TS, g => {
     tijolos(g, [128, 112, 86], [52, 50, 36], 16, 2);
     for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${50 + rnd() * 30},${100 + rnd() * 50},${30 + rnd() * 20},0.65)`; circulo(g, rnd() * TS, rnd() * TS * 0.7, 2 + rnd() * 6); }
@@ -194,19 +199,19 @@ window.Mundo3D = (() => {
   // Céu do entardecer (uma volta completa), com pirâmides e morros no horizonte
   const telaCeu = tela(1024, 512, g => {
     const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0, '#0d0620'); gr.addColorStop(0.45, '#3a1a4a'); gr.addColorStop(0.8, '#a04a4a'); gr.addColorStop(1, '#ffa860');
+    gr.addColorStop(0, '#3a5a70'); gr.addColorStop(0.5, '#7a98a0'); gr.addColorStop(0.85, '#b8c8b4'); gr.addColorStop(1, '#d8e0c8');
     g.fillStyle = gr; g.fillRect(0, 0, 1024, 256);
-    g.fillStyle = '#2a1418'; g.fillRect(0, 256, 1024, 256);
+    g.fillStyle = '#70866c'; g.fillRect(0, 256, 1024, 256);
     g.fillStyle = 'rgba(255,255,230,0.9)';
     for (let i = 0; i < 260; i++) g.fillRect(rnd() * 1024, rnd() * 150, 1 + (rnd() < 0.15), 1);
     const sol = g.createRadialGradient(700, 240, 2, 700, 240, 40);
-    sol.addColorStop(0, 'rgba(255,240,190,1)'); sol.addColorStop(0.4, 'rgba(255,190,110,0.8)'); sol.addColorStop(1, 'rgba(255,150,80,0)');
+    sol.addColorStop(0, 'rgba(255,250,225,0.9)'); sol.addColorStop(0.4, 'rgba(255,240,200,0.45)'); sol.addColorStop(1, 'rgba(255,230,190,0)');
     g.fillStyle = sol; circulo(g, 700, 240, 40);
-    g.fillStyle = '#4a2030';
+    g.fillStyle = '#5a7058';
     g.beginPath(); g.moveTo(0, 262);
     for (let x = 0; x <= 1024; x += 8) g.lineTo(x, 256 - 6 - Math.sin(x * 0.03) * 4 - Math.sin(x * 0.012) * 6);
     g.lineTo(1024, 262); g.fill();
-    g.fillStyle = '#331420';
+    g.fillStyle = '#4e6450';
     for (const [x, s] of [[120, 26], [170, 16], [480, 22], [860, 30], [905, 18]]) { g.beginPath(); g.moveTo(x - s, 258); g.lineTo(x, 256 - s); g.lineTo(x + s, 258); g.fill(); }
   });
   const telaMadeira = tela(32, 32, g => {
@@ -242,7 +247,12 @@ window.Mundo3D = (() => {
       if (i < seq.length - 1) { g.strokeStyle = '#7a1a10'; g.lineWidth = 2; linha(g, x + 11, 28, x + 20, 28); linha(g, x + 17, 25, x + 20, 28); linha(g, x + 17, 31, x + 20, 28); }
     });
   }, 14);
-  const telaPiramide = tela(TS, TS, g => { tijolos(g, [196, 160, 104], [120, 92, 58], 32, 2); rachaduras(g, 3); }, 22);
+  const telaPiramide = tela(TS, TS, g => {
+    tijolos(g, [170, 150, 112], [92, 82, 58], 32, 2); rachaduras(g, 4);
+    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(${40 + rnd() * 30},${90 + rnd() * 50},${30 + rnd() * 20},${0.4 + rnd() * 0.35})`; circulo(g, rnd() * TS, rnd() * TS * 0.5, 3 + rnd() * 8); }
+  }, 24);
+  const telaCasca = tela(16, 32, g => { g.fillStyle = cor([84, 60, 40]); g.fillRect(0, 0, 16, 32); g.strokeStyle = 'rgba(30,20,10,0.6)'; for (let i = 0; i < 6; i++) linha(g, rnd() * 16, 0, rnd() * 16, 32); }, 18);
+  const telaRocha = tela(32, 64, g => { g.fillStyle = cor([110, 112, 100]); g.fillRect(0, 0, 32, 64); for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${40 + rnd() * 30},${90 + rnd() * 40},${30},0.5)`; circulo(g, rnd() * 32, rnd() * 64, 2 + rnd() * 5); } rachaduras(g, 5); }, 24);
   const telaEntrada = tela(TS, TS, g => {
     g.fillStyle = cor([186, 150, 96]); g.fillRect(0, 0, TS, TS);
     const gr = g.createLinearGradient(0, 14, 0, 64); gr.addColorStop(0, '#050302'); gr.addColorStop(1, '#1a0e06');
@@ -554,6 +564,8 @@ window.Mundo3D = (() => {
   let tempoLuzes = 0;
 
   let altGrid = [], PAREDE = ALTURA;
+  const COR_AMB_SELVA = 0xb8c8b0;
+  let nivelW = 0, nivelH = 0;
   const hA = (x, y) => { const r = altGrid[y | 0]; return r ? r[x | 0] || 0 : 0; };
   function carregarNivel(def, mapa, ents, alturas) {
     altGrid = alturas || []; PAREDE = def.alturaParede || ALTURA;
@@ -562,6 +574,7 @@ window.Mundo3D = (() => {
     nivel = new T.Group(); cena.add(nivel);
     descartar = []; blocos = {}; animandoBlocos = []; tochas = []; detritos = []; portais = [];
     const H = mapa.length, W = mapa[0].length;
+    nivelW = W; nivelH = H;
 
     // ambiente da fase
     const ceuAberto = !!def.ceu;
@@ -570,7 +583,7 @@ window.Mundo3D = (() => {
     cena.fog = new T.Fog(corNevoa, ceuAberto ? 4 : 1, 340 / def.escurece);
     cena.background = corNevoa;
     ceu.visible = ceuAberto;
-    if (ceuAberto) { ambiente.intensity = 1.0; ambiente.color.set(0xd0a0a0); hemis.intensity = 2.0; sol.intensity = 1.6; }
+    if (ceuAberto) { ambiente.intensity = 1.0; ambiente.color.set(COR_AMB_SELVA); hemis.intensity = 2.0; sol.intensity = 1.5; hemis.color.set(0xd8ecd0); hemis.groundColor.set(0x3a4a28); sol.color.set(0xfff0d8); }
     else { ambiente.intensity = 0.6; ambiente.color.set(0x9a8a78); hemis.intensity = 0; sol.intensity = 0; }
     base = { ceu: ceuAberto, nevoa: corNevoa.clone(), longe: cena.fog.far, amb: ambiente.intensity, hemis: hemis.intensity, sol: sol.intensity };
     lua.visible = luaDisco.visible = ceuAberto;
@@ -635,12 +648,14 @@ window.Mundo3D = (() => {
         const mc = new T.MeshLambertMaterial({ map: texC }), mt = new T.MeshLambertMaterial({ map: texT });
         descartar.push(mc, mt);
         const chaoC = new T.InstancedMesh(geoQ, mc, dentro.length), tetoC = new T.InstancedMesh(geoQ, mt, dentro.length);
+        const mTelhado = new T.MeshLambertMaterial({ map: texParede[2] }); const telhado = new T.InstancedMesh(geoQ, mTelhado, dentro.length); descartar.push(telhado, mTelhado);
         const m4 = new T.Matrix4(), rc = new T.Matrix4().makeRotationX(-Math.PI / 2), rt = new T.Matrix4().makeRotationX(Math.PI / 2);
         dentro.forEach(([x, y], i) => {
           m4.makeTranslation(x + 0.5, 0.003, y + 0.5).multiply(rc); chaoC.setMatrixAt(i, m4);
           m4.makeTranslation(x + 0.5, ALTURA, y + 0.5).multiply(rt); tetoC.setMatrixAt(i, m4);
+          m4.makeTranslation(x + 0.5, ALTURA + 0.002, y + 0.5).multiply(rc); telhado.setMatrixAt(i, m4);
         });
-        nivel.add(chaoC, tetoC); descartar.push(chaoC, tetoC);
+        nivel.add(chaoC, tetoC, telhado); descartar.push(chaoC, tetoC);
       }
     }
 
@@ -651,6 +666,7 @@ window.Mundo3D = (() => {
       const t = mapa[y][x];
       if (!t) continue;
       if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
+      if (t === 12) continue; // árvore: desenhada junto com a floresta
       const hb = hA(x, y);
       if (t >= 5) especiais.push([x, y, hb]);
       if (t === 10) {
@@ -696,22 +712,74 @@ window.Mundo3D = (() => {
         }
       }
     }
-    // a pirâmide da cidade: degraus de pedra e a ponta de ouro
-    if (pir) {
-      const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1, cx = pir.x0 + w / 2, cz = pir.y0 + h / 2;
-      const recuo = 0.75, degrau = 0.8;
-      let k = 0;
-      for (; h - 2 * recuo * k >= 1.2; k++) {
+    // pirâmide de degraus coberta de musgo, com um templo no topo (como as da selva)
+    const matPir = new T.MeshLambertMaterial({ map: textura(telaPiramide, 1, 1) }); descartar.push(matPir, matPir.map);
+    const construirPiramide = (cx, cz, w, h, degrau) => {
+      const recuo = 0.75; let k = 0;
+      for (; Math.min(w, h) - 2 * recuo * k >= 3.2; k++) {
         const ww = w - 2 * recuo * k, hh = h - 2 * recuo * k;
-        const tx = textura(telaPiramide, Math.max(1, Math.round(ww / 1.5)), 0.6); descartar.push(tx);
-        const mt = new T.MeshLambertMaterial({ map: tx }); descartar.push(mt);
         const gg = new T.BoxGeometry(ww, degrau, hh); descartar.push(gg);
-        const m = new T.Mesh(gg, mt); m.position.set(cx, degrau * k + degrau / 2, cz); nivel.add(m);
+        const uv = gg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(ww, hh) / 2, uv.getY(i));
+        const m = new T.Mesh(gg, matPir); m.position.set(cx, degrau * k + degrau / 2, cz); nivel.add(m);
       }
-      const larg = Math.max(1.2, h - 2 * recuo * k) * 0.75;
-      const ponta = new T.Mesh(new T.ConeGeometry(larg, larg * 1.3, 4), OURO); ponta.rotation.y = Math.PI / 4;
-      ponta.position.set(cx, degrau * k + larg * 0.65, cz); nivel.add(ponta); descartar.push(ponta.geometry);
-      const b = brilho(0xffd070, 3, 0.35); b.position.set(cx, degrau * k + larg * 1.2, cz); nivel.add(b);
+      const topo = degrau * k, lt = Math.max(1.6, Math.min(w, h) - 2 * recuo * k) * 0.6;
+      const templo = new T.Mesh(new T.BoxGeometry(lt, 1.6, lt), [matPir, matPir, matPir, matPir, matEntrada, matPir]); descartar.push(templo.geometry);
+      templo.position.set(cx, topo + 0.8, cz); nivel.add(templo);
+      const teto = new T.Mesh(new T.BoxGeometry(lt * 1.15, 0.25, lt * 1.15), matPir); descartar.push(teto.geometry);
+      teto.position.set(cx, topo + 1.72, cz); nivel.add(teto);
+      return topo + 1.85;
+    };
+    if (pir) {
+      const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1;
+      construirPiramide(pir.x0 + w / 2, pir.y0 + h / 2, w, h, 0.9);
+    }
+    // árvores da selva (dentro da cidade e numa floresta fechada em volta)
+    const arvores = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (mapa[y][x] === 12) arvores.push([x + 0.5, y + 0.5, 1]);
+    if (ceuAberto) {
+      const longe = 20;
+      // pirâmides e torres de pedra no meio da mata, em volta da cidade
+      const deco = [[-10, 14, 11], [W + 9, 22, 13], [-9, 44, 10], [W + 10, 48, 9], [18, -10, 11], [52, -11, 14], [34, H + 10, 12]];
+      for (const [cx, cz, t] of deco) construirPiramide(cx, cz, t, t, 1.05);
+      const torres = [[-5, 30, 7], [W + 5, 8, 9], [9, -6, 8], [W + 6, 36, 7], [58, H + 6, 8], [-6, 2, 6]];
+      const matRocha = new T.MeshLambertMaterial({ map: textura(telaRocha, 2, 2) }); descartar.push(matRocha, matRocha.map);
+      for (const [x, z, alt] of torres) {
+        const gg = new T.CylinderGeometry(0.7 + rnd() * 0.3, 1.4, alt, 6); descartar.push(gg);
+        const m = new T.Mesh(gg, matRocha); m.position.set(x, alt / 2, z); m.rotation.y = rnd() * 3; nivel.add(m);
+      }
+      const perto = (x, z) => deco.some(([cx, cz, t]) => Math.abs(x - cx) < t / 2 + 1 && Math.abs(z - cz) < t / 2 + 1) || torres.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2);
+      for (let z = -longe; z < H + longe; z += 1.7) for (let x = -longe; x < W + longe; x += 1.7) {
+        if (x > -1 && x < W + 1 && z > -1 && z < H + 1) continue;
+        const px = x + (rnd() - 0.5) * 1.2, pz = z + (rnd() - 0.5) * 1.2;
+        if (perto(px, pz) || rnd() < 0.25) continue;
+        arvores.push([px, pz, 0.9 + rnd() * 0.7]);
+      }
+      // chão de grama também fora dos muros
+      const texF = textura(telasChao.grama, (W + 2 * longe) / 2, (H + 2 * longe) / 2); descartar.push(texF);
+      const fora = new T.Mesh(new T.PlaneGeometry(W + 2 * longe, H + 2 * longe), new T.MeshLambertMaterial({ map: texF, color: 0x8aa080 }));
+      fora.rotation.x = -Math.PI / 2; fora.position.set(W / 2, -0.02, H / 2); nivel.add(fora); descartar.push(fora.geometry, fora.material);
+    }
+    if (arvores.length) {
+      const n = arvores.length;
+      const matTronco = new T.MeshLambertMaterial({ map: textura(telaCasca, 1, 2) });
+      const matFolha = new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+      descartar.push(matTronco, matTronco.map, matFolha);
+      const geoTronco = new T.CylinderGeometry(0.1, 0.17, 2.4, 6).translate(0, 1.2, 0);
+      const geoCopa = new T.IcosahedronGeometry(1, 0);
+      const troncos = new T.InstancedMesh(geoTronco, matTronco, n);
+      const copas1 = new T.InstancedMesh(geoCopa, matFolha, n), copas2 = new T.InstancedMesh(geoCopa, matFolha, n);
+      descartar.push(geoTronco, geoCopa, troncos, copas1, copas2);
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), ps = new T.Vector3(), cr = new T.Color();
+      arvores.forEach(([x, z, k], i) => {
+        e.set(0, rnd() * 6, 0); q.setFromEuler(e);
+        ps.set(x, 0, z); sc.set(k, k * (0.9 + rnd() * 0.4), k); m4.compose(ps, q, sc); troncos.setMatrixAt(i, m4);
+        const alt = 2.4 * sc.y;
+        ps.set(x, alt + 0.2 * k, z); sc.set(1.3 * k, 0.85 * k, 1.3 * k); m4.compose(ps, q, sc); copas1.setMatrixAt(i, m4);
+        cr.setRGB(0.18 + rnd() * 0.1, 0.38 + rnd() * 0.18, 0.14 + rnd() * 0.08); copas1.setColorAt(i, cr);
+        ps.set(x + (rnd() - 0.5) * 0.5 * k, alt + 0.85 * k, z + (rnd() - 0.5) * 0.5 * k); sc.set(0.9 * k, 0.7 * k, 0.9 * k); m4.compose(ps, q, sc); copas2.setMatrixAt(i, m4);
+        cr.setRGB(0.22 + rnd() * 0.1, 0.45 + rnd() * 0.18, 0.16 + rnd() * 0.08); copas2.setColorAt(i, cr);
+      });
+      nivel.add(troncos, copas1, copas2);
     }
     const mat = new T.Matrix4();
     const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : PAREDE);
@@ -879,6 +947,12 @@ window.Mundo3D = (() => {
     cam.rotation.set((J.olhar || 0) + (J.coice || 0) * 0.035, -J.a - Math.PI / 2, 0);
     const fovAlvo = J.mirando ? fovBase * 0.5 : fovBase;
     if (Math.abs(cam.fov - fovAlvo) > 0.1) { cam.fov += (fovAlvo - cam.fov) * Math.min(1, (dt || 0.016) * 12); cam.updateProjectionMatrix(); }
+    // tela inicial: a câmera voa devagar por cima da selva, vendo as pirâmides
+    if (s.vistaAerea && base && base.ceu) {
+      const a = seg * 0.04, cx = nivelW / 2, cz = nivelH * 0.35;
+      cam.position.set(cx + Math.cos(a) * 22, 11, cz + Math.sin(a) * 22);
+      cam.lookAt(cx, 2, cz);
+    }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, cam.position.y + 0.1, J.y);
     sol.target.position.set(J.x, 0, J.y); sol.position.set(J.x - 6, 5, J.y + 3);
@@ -886,7 +960,7 @@ window.Mundo3D = (() => {
     if (base) {
       const n = base.ceu ? (J.noite || 0) : 0;
       ambiente.intensity = base.amb * (1 - n * 0.7);
-      ambiente.color.setHex(base.ceu ? 0xd0a0a0 : 0x9a8a78).lerp(auxCor.setHex(0x6070a8), n);
+      ambiente.color.setHex(base.ceu ? COR_AMB_SELVA : 0x9a8a78).lerp(auxCor.setHex(0x6070a8), n);
       hemis.intensity = base.hemis * (1 - n * 0.9); sol.intensity = base.sol * (1 - n);
       cena.fog.color.copy(base.nevoa).lerp(auxCor.setRGB(0.03, 0.035, 0.07), n);
       cena.fog.far = base.longe - (base.longe - 15) * n;

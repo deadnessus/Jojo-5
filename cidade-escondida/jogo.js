@@ -108,7 +108,7 @@
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
   let chefeChamouAjuda = 0;
 
-  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11 };
+  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12 };
 
   function inventarioInicial() {
     J.vida = 100; J.arma = 'espada';
@@ -735,7 +735,7 @@
     for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
       if (!visto[y][x]) continue;
       const t = mapa[y][x];
-      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : '#b89a64';
+      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : '#b89a64';
       mctx.fillRect(x * c, y * c, c, c);
     }
     mctx.fillStyle = '#ff4030';
@@ -915,7 +915,7 @@
     if (estado === 'jogando') atualizar(dt);
     else if (estado === 'inicio') J.a += dt * 0.15;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz';
-    M.desenhar({ hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
+    M.desenhar({ vistaAerea: estado === 'inicio' || estado === 'como', hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
     document.getElementById('dano').style.opacity = Math.min(0.9, J.dor * 2.2);
     requestAnimationFrame(quadro);
