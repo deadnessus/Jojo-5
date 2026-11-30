@@ -634,6 +634,7 @@ window.Mundo3D = (() => {
     const porAltura = {};
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const h = hA(x, y);
+      if (ceuAberto && '^PE'.includes((def.mapa[y] || '')[x])) continue; // o topo da pirâmide já é desenhado por ela
       if (h > 0 && (mapa[y][x] === 0 || mapa[y][x] >= 5)) (porAltura[h] = porAltura[h] || []).push([x, y]);
     }
     if (Object.keys(porAltura).length) {
@@ -673,6 +674,8 @@ window.Mundo3D = (() => {
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
         if (mapa[y][x]) continue;
         const c = ch(x, y), viz = [ch(x + 1, y), ch(x - 1, y), ch(x, y + 1), ch(x, y - 1)];
+        const es = def.escada;
+        if (c === '^' || (es && x >= es.x0 && x < es.x1 && y >= es.zTopo && y < es.zBase)) continue;
         if (c === ',' || (viz.includes(',') && !viz.includes('.'))) dentro.push([x, y]);
         else foraCasa.push([x, y]);
       }
@@ -714,7 +717,7 @@ window.Mundo3D = (() => {
       const t = mapa[y][x];
       if (!t) continue;
       if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
-      if (t === 12) continue; // árvore: desenhada junto com a floresta
+      if (t === 12 || t === 14) continue; // árvore (desenhada com a floresta) e borda da escadaria (desenhada com ela)
       if (t === 13) { portaoCasas.push([x, y]); continue; }
       const hb = hA(x, y);
       if (t >= 5) especiais.push([x, y, hb]);
@@ -749,6 +752,7 @@ window.Mundo3D = (() => {
         const dentroLado = aoLongoX ? (ch(x, y + 1) === ',' ? 1 : -1) : (ch(x + 1, y) === ',' ? 1 : -1);
         blocos[x + ',' + y] = { porta: true, pivo, giro: aoLongoX ? -dentroLado : dentroLado };
       } else {
+        if (t === 7 && ceuAberto && hb > 0) { luzPortal.position.set((def.escada ? (def.escada.x0 + def.escada.x1) / 2 : x + 0.5), hb + 0.9, y + 1.1); continue; }
         const m = new T.Mesh(geoParede, t === 7 && ceuAberto ? matEntrada : matParede[t]);
         m.position.set(x + 0.5, hb + ALTURA / 2, y + 0.5); m.userData.hb = hb;
         nivel.add(m); blocos[x + ',' + y] = m;
@@ -788,8 +792,15 @@ window.Mundo3D = (() => {
 
     // pirâmide de degraus coberta de musgo, com um templo no topo (como as da selva)
     const matPir = relevo(new T.MeshLambertMaterial({ map: textura(telaPiramide, 1, 1) }), 2.5); descartar.push(matPir, matPir.map);
-    const construirPiramide = (cx, cz, w, h, degrau) => {
-      const recuo = 0.75; let k = 0;
+    // caixa de pedra com a textura no tamanho certo em cada face
+    const caixaPedra = (w, h, d, esc = 1.5) => {
+      const gg = new T.BoxGeometry(w, h, d), uv = gg.attributes.uv;
+      const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+      for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const q = f * 4 + i; uv.setXY(q, uv.getX(q) * dims[f][0] / esc, uv.getY(q) * dims[f][1] / esc); }
+      descartar.push(gg); return gg;
+    };
+    const construirPiramide = (cx, cz, w, h, degrau, recuo = 0.75, comTemplo = true) => {
+      let k = 0;
       for (; Math.min(w, h) - 2 * recuo * k >= 3.2; k++) {
         const ww = w - 2 * recuo * k, hh = h - 2 * recuo * k;
         const gg = new T.BoxGeometry(ww, degrau, hh); descartar.push(gg);
@@ -797,6 +808,7 @@ window.Mundo3D = (() => {
         const m = new T.Mesh(gg, matPir); m.position.set(cx, degrau * k + degrau / 2, cz); nivel.add(m);
       }
       const topo = degrau * k, lt = Math.max(1.6, Math.min(w, h) - 2 * recuo * k) * 0.6;
+      if (!comTemplo) return topo;
       const templo = new T.Mesh(new T.BoxGeometry(lt, 1.6, lt), [matPir, matPir, matPir, matPir, matEntrada, matPir]); descartar.push(templo.geometry);
       templo.position.set(cx, topo + 0.8, cz); nivel.add(templo);
       const teto = new T.Mesh(new T.BoxGeometry(lt * 1.15, 0.25, lt * 1.15), matPir); descartar.push(teto.geometry);
@@ -805,7 +817,35 @@ window.Mundo3D = (() => {
     };
     if (pir) {
       const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1;
-      construirPiramide(pir.x0 + w / 2, pir.y0 + h / 2, w, h, 0.9);
+      const es = def.escada;
+      if (!es) construirPiramide(pir.x0 + w / 2, pir.y0 + h / 2, w, h, 0.9);
+      else {
+        // pirâmide alta com degraus do tamanho dos quadrados do mapa, escadaria na frente e templo no topo
+        const cx = pir.x0 + w / 2, topo = construirPiramide(cx, pir.y0 + h / 2, w, h, es.altura / 5, 1, false);
+        const n = es.degraus, run = (es.zBase - es.zTopo) / n, rise = es.altura / n, larg = es.x1 - es.x0, ex = es.x0 + larg / 2;
+        for (let i = 1; i <= n; i++) {
+          const m = new T.Mesh(caixaPedra(larg, i * rise, run, 1.2), matPir);
+          m.position.set(ex, i * rise / 2, es.zBase - (i - 0.5) * run); nivel.add(m);
+        }
+        // bordas inclinadas dos dois lados (como nas pirâmides da selva)
+        const L = Math.hypot(es.zBase - es.zTopo, es.altura), ang = Math.atan2(es.altura, es.zBase - es.zTopo);
+        for (const bx of [es.x0 - 0.35, es.x1 + 0.35]) {
+          const b = new T.Mesh(caixaPedra(0.7, 0.6, L + 0.7), matPir);
+          b.position.set(bx, es.altura / 2 + 0.3, (es.zBase + es.zTopo) / 2); b.rotation.x = ang; nivel.add(b);
+        }
+        // o templo lá em cima, com a porta escura (a entrada)
+        const zf = es.zTopo - 1, yb = topo;     // frente do templo
+        const corpo = new T.Mesh(caixaPedra(4, 2.2, 1.4), matPir); corpo.position.set(cx, yb + 1.1, zf - 1.3); nivel.add(corpo);
+        for (const px of [cx - 1.5, cx + 1.5]) { const pil = new T.Mesh(caixaPedra(1, 2.2, 0.6), matPir); pil.position.set(px, yb + 1.1, zf - 0.3); nivel.add(pil); }
+        const lintel = new T.Mesh(caixaPedra(2, 0.6, 0.6), matPir); lintel.position.set(cx, yb + 1.9, zf - 0.3); nivel.add(lintel);
+        const teto = new T.Mesh(caixaPedra(4.6, 0.3, 2.6), matPir); teto.position.set(cx, yb + 2.35, zf - 1); nivel.add(teto);
+        const crista = new T.Mesh(caixaPedra(3, 1.0, 0.3), matPir); crista.position.set(cx, yb + 3.0, zf - 1.4); nivel.add(crista);
+        const porta = new T.Mesh(new T.PlaneGeometry(2, 1.6), new T.MeshBasicMaterial({ color: 0x04060c })); descartar.push(porta.geometry, porta.material);
+        porta.position.set(cx, yb + 0.8, zf - 0.59); nivel.add(porta);
+        const brilhoPorta = brilho(0x50a0ff, 1.8, 0.45); brilhoPorta.position.set(cx, yb + 0.8, zf - 0.4); nivel.add(brilhoPorta);
+        // tochas nos pilares da porta
+        for (const px of [cx - 1.5, cx + 1.5]) tochas.push({ h: yb, x: px, z: zf + 0.15, px, pz: zf + 0.05, dx: 0, dy: -1, fx: px, fz: zf + 0.1, fase: Math.round(px) % 7 });
+      }
     }
     // árvores da selva (dentro da cidade e numa floresta fechada em volta)
     const arvores = [];

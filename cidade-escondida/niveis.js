@@ -10,6 +10,7 @@
 //  Z  sarcófago guardião: só abre se você errar a pergunta (ou quando o Faraó chama)
 //  a  artefato   w  arma nova   h  poção de vida   f  flechas   c  cristais   p  caixa de balas
 //  b  baú   k  chave   Q  Pedra das Perguntas   A  árvore da selva
+//  ^  topo da pirâmide (chão alto)   K  borda de pedra da escadaria
 //  O  portão da cidade (abre quando você chega e fecha sozinho depois que você entra)
 //  x  espinhos que saem do chão   v  placa que dispara dardos das paredes   l  alavanca
 'use strict';
@@ -17,7 +18,7 @@
 const NIVEIS = [
   {
     nome: 'A Cidade Escondida',
-    objetivo: 'Entre pelo portão da cidade perdida. Siga a avenida, explore as casas e as ruínas. Ache os 3 artefatos, abra o portão do pátio e entre na pirâmide.',
+    objetivo: 'Entre pelo portão da cidade perdida. Siga a avenida, explore as casas e as ruínas. Ache os 3 artefatos, abra o portão do pátio e suba a escadaria até o templo no topo da pirâmide.',
     ceu: true,
     chao: 'grama',
     escurece: 9,
@@ -25,8 +26,11 @@ const NIVEIS = [
     angulo: -Math.PI / 2,
     quiz: { dificil: false, seguidas: 1 },
     monstroDoSarcofago: 's',
+    // a escadaria na frente da pirâmide: 12 degraus do chão (linha 16) até o topo (linha 10)
+    escada: { x0: 33, x1: 37, zTopo: 10, zBase: 16, altura: 5, degraus: 12 },
     // partes desmoronadas: muros quebrados e montes de pedra (dá para subir pulando)
     degraus: [
+      [29, 6, 40, 9, 5],   // topo da pirâmide
       [2, 11, 2, 11, 1.1],
       [11, 12, 11, 12, 1.1],
       [13, 12, 13, 12, 0.8],
@@ -134,16 +138,16 @@ const NIVEIS = [
       'M.#,,,,,,#..#,,z,#..M....PPPPPPPPPPPPPPPPPPPP....M..#,,,,,,........#.M',
       'M.#,,,b,,#..#,,,,#..M....PPPPPPPPPPPPPPPPPPPP....M..#,,,,,,#..#....#.M',
       'M.#,,,,,,#..#,a,,#..MA...PPPPPPPPPPPPPPPPPPPP....M..#,,b,,,#..#.h..#.M',
-      'M.#,,,,,,#..#,,,,#..M..s.PPPPPPPPPPPPPPPPPPPP....M..#,,,,,,#A......#.M',
-      'M.###D####..#,,,,#..MA...PPPPPPPPPPPPPPPPPPPP....M..#,,,,,,#.........M',
-      'MA.......A..##D###..M....PPPPPPPPPPPPPPPPPPPP.s..M..###D####.......#.M',
-      'M.....s.............MA...PPPPPPPPPPPPPPPPPPPP...AM............##.#.#.M',
-      'M.#######..........AM....PPPPPPPPPPPPPPPPPPPP....MA............s.....M',
-      'M..,,,,,#..###.###..M....PPPPPPPPPPPPPPPPPPPP....M..###D###..........M',
-      'M.#,,b,,D........#..MA...PPPPPPPPPPPPPPPPPPPP....M..#,,,,,#..#######.M',
-      'M.#,,,,,#..#.....#..M....PPPPPPPPPPPPPPPPPPPP....M..#,h,,,#..D,,,,,#.M',
-      'M.#,,,,,#..#.....#..M.............EE.............M..#,,,,,#..#,,,,,#.M',
-      'M.#######..#####.#..M..........xxxxxxxx..........M..#######..#######.M',
+      'M.#,,,,,,#..#,,,,#..M..s.PPPP^^^^^^^^^^^^PPPP....M..#,,,,,,#A......#.M',
+      'M.###D####..#,,,,#..MA...PPPP^^^^PPPP^^^^PPPP....M..#,,,,,,#.........M',
+      'MA.......A..##D###..M....PPPP^^^^PEEP^^^^PPPP.s..M..###D####.......#.M',
+      'M.....s.............MA...PPPP^^^^^^^^^^^^PPPP...AM............##.#.#.M',
+      'M.#######..........AM....PPPPPPPP....PPPPPPPP....MA............s.....M',
+      'M..,,,,,#..###.###..M....PPPPPPPP....PPPPPPPP....M..###D###..........M',
+      'M.#,,b,,D........#..MA...PPPPPPPP....PPPPPPPP....M..#,,,,,#..#######.M',
+      'M.#,,,,,#..#.....#..M....PPPPPPPP....PPPPPPPP....M..#,h,,,#..D,,,,,#.M',
+      'M.#,,,,,#..#.....#..M...........K....K...........M..#,,,,,#..#,,,,,#.M',
+      'M.#######..#####.#..M...........K....K...........M..#######..#######.M',
       'M...A.A......A...A..M..........xxxxxxxx.........AM...........A.....A.M',
       'M.........s........AM.A........xxxxxxxx...A.A....M........s..........M',
       'MA..................MMMMMMMMMMMMMMSSMMMMMMMMMMMMMM...................M',

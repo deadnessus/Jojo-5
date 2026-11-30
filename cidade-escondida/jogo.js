@@ -101,7 +101,13 @@
   let def = null, nevR = 0, nevG = 0, nevB = 0;
   let tempoVisto = 0, alturas = [];
   // altura do chão em cada quadrado (escadas e andares)
-  const hChao = (x, y) => { const r = alturas[y | 0]; return r ? r[x | 0] || 0 : 0; };
+  let escada = null; // escadaria com degraus menores que um quadrado (a da pirâmide)
+  const hChao = (x, y) => {
+    if (escada && x >= escada.x0 && x < escada.x1 && y >= escada.zTopo && y < escada.zBase) {
+      return Math.min(escada.altura, (Math.floor((escada.zBase - y) / escada.passo) + 1) * escada.degrau);
+    }
+    const r = alturas[y | 0]; return r ? r[x | 0] || 0 : 0;
+  };
   const PASSO_MAX = 0.45; // o quanto dá para subir sem pular (um degrau)
   const J = { z: 0, vz: 0, noChao: true, lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
@@ -109,7 +115,7 @@
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
   let chefeChamouAjuda = 0;
 
-  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13 };
+  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13, K: 14, '^': 0 };
 
   function inventarioInicial() {
     J.vida = 100; J.arma = 'espada';
@@ -167,6 +173,7 @@
     }
     J.espera = 0; J.anim = 0; J.dor = 0; J.olhar = 0; tempoVisto = 0;
     alturas = [];
+    escada = def.escada ? { ...def.escada, passo: (def.escada.zBase - def.escada.zTopo) / def.escada.degraus, degrau: def.escada.altura / def.escada.degraus } : null;
     for (let y = 0; y < mapaH; y++) alturas.push(new Float32Array(mapaW));
     for (const [x0, y0, x1, y1, h] of (def.degraus || [])) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) alturas[y][x] = h;
     J.z = hChao(J.x, J.y); J.vz = 0; J.noChao = true;
@@ -606,6 +613,8 @@
     if (J.noChao) J.passo += andou * 2.6;
     // pulo e queda (gravidade)
     const chao = hChao(J.x, J.y);
+    // descendo uma escada: o pé acompanha o degrau (sem "voar" a cada degrau)
+    if (J.noChao && J.z > chao + 0.01 && J.z - chao <= PASSO_MAX + 0.01) J.z = chao;
     if (!J.noChao || J.z > chao + 0.01) {
       J.vz -= 18 * dt; J.z += J.vz * dt; J.noChao = false;
       if (J.z <= chao) { if (J.vz < -4) sons.passo(false); J.z = chao; J.vz = 0; J.noChao = true; }
@@ -757,7 +766,7 @@
     for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
       if (!visto[y][x]) continue;
       const t = mapa[y][x];
-      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : '#b89a64';
+      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : t === 14 ? '#e0b040' : '#b89a64';
       mctx.fillRect(x * c, y * c, c, c);
     }
     mctx.fillStyle = '#ff4030';
