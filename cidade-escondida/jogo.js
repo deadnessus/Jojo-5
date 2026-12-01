@@ -93,6 +93,11 @@
   let estado = 'inicio'; // inicio, fase, jogando, pausa, derrota, vitoria
   let nivelAtual = 0, mapa = [], mapaW = 0, mapaH = 0, visto = [];
   let monstros = [], itens = [], tiros = [], pedrasQuiz = [], baus = [];
+  // casa da charada e cidade subterrânea
+  let glifos = [], glifoIdx = 0, alcapao = null, ultimaCasa = '', avisoInscricao = 0;
+  let abertos = [];          // portas e passagens que você já abriu (para refazer a cidade quando voltar)
+  let superficie = null;     // como a cidade de cima ficou quando você desceu
+  let tesouroPego = false;
   let portao = null; // portão da cidade: abre quando você chega e fecha sozinho depois que você entra
   let sarcofagos = [], espinhos = [], placas = [], alavancas = [], alavIdx = 0, alavReset = 0, avisoMural = 0, danoEspinho = 0;
   const NOMES_SIMBOLO = { sol: '☀️ Sol', cobra: '🐍 Cobra', olho: '👁️ Olho', ankh: '☥ Ankh' };
@@ -127,32 +132,33 @@
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
   let chefeChamouAjuda = 0;
 
-  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13, K: 14, '^': 0 };
+  const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13, K: 14, '^': 0, X: 15, J: 15, I: 16, '*': 17, U: 18 };
 
   function inventarioInicial() {
     J.vida = 100; J.vidaMax = 100; J.nivel = 1; J.xp = 0; J.forca = 0; J.hab = {}; subidasPendentes = 0; J.arma = 'espada';
     J.tem = { espada: true, pistola: false, arco: false, cajado: false };
     J.mun = { balas: 0, flechas: 0, cristais: 0 };
-    tempoTotal = 0; derrotados = 0; artefatosTotal = 0; quizCertos = 0; quizFeitos = 0;
+    tesouroPego = false; tempoTotal = 0; derrotados = 0; artefatosTotal = 0; quizCertos = 0; quizFeitos = 0;
   }
   function guardarInventario() {
-    guardado = { nivel: J.nivel, xp: J.xp, forca: J.forca, vidaMax: J.vidaMax, hab: { ...J.hab }, vida: Math.max(J.vida, J.vidaMax * 0.6), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal, quizCertos, quizFeitos };
+    guardado = { tesouroPego, nivel: J.nivel, xp: J.xp, forca: J.forca, vidaMax: J.vidaMax, hab: { ...J.hab }, vida: Math.max(J.vida, J.vidaMax * 0.6), arma: J.arma, tem: { ...J.tem }, mun: { ...J.mun }, derrotados, artefatosTotal, quizCertos, quizFeitos };
   }
   function restaurarInventario() {
-    J.nivel = guardado.nivel; J.xp = guardado.xp; J.forca = guardado.forca; J.vidaMax = guardado.vidaMax; J.hab = { ...guardado.hab }; subidasPendentes = 0;
+    tesouroPego = guardado.tesouroPego; J.nivel = guardado.nivel; J.xp = guardado.xp; J.forca = guardado.forca; J.vidaMax = guardado.vidaMax; J.hab = { ...guardado.hab }; subidasPendentes = 0;
     J.vida = guardado.vida; J.arma = guardado.arma; J.tem = { ...guardado.tem }; J.mun = { ...guardado.mun };
     derrotados = guardado.derrotados; artefatosTotal = guardado.artefatosTotal;
     quizCertos = guardado.quizCertos; quizFeitos = guardado.quizFeitos;
   }
 
-  function carregarNivel(i) {
-    nivelAtual = i; def = NIVEIS[i];
+  function carregarNivel(i) { nivelAtual = i; superficie = null; carregarDef(NIVEIS[i]); }
+  function carregarDef(d) {
+    def = d;
     [nevR, nevG, nevB] = def.nevoa;
     mapaH = def.mapa.length; mapaW = def.mapa[0].length;
     mapa = []; visto = []; monstros = []; itens = []; tiros = []; pedrasQuiz = []; baus = [];
     sarcofagos = []; espinhos = []; placas = []; alavancas = []; alavIdx = 0; alavReset = 0;
-    portao = null;
-    let il = 0;
+    portao = null; glifos = []; glifoIdx = 0; alcapao = null; ultimaCasa = ''; abertos = [];
+    let il = 0, ig = 0;
     tempoFase = 0; avisouNoite = false;
     let ia = 0, iw = 0;
     J.chave = false; J.artefatos = 0; J.precisa = def.artefatos.length; chefeChamouAjuda = 0;
@@ -176,6 +182,9 @@
         else if (ch === 'c') itens.push({ x: cx, y: cy, tipo: 'cristais', nome: 'cristais' });
         else if (ch === 'Q') pedrasQuiz.push({ x: cx, y: cy, usada: false, pronta: true, espera: 0 });
         else if (ch === 'b') baus.push({ x: cx, y: cy, aberto: false });
+        else if (ch === '$') baus.push({ x: cx, y: cy, aberto: tesouroPego, ouro: true });
+        else if (ch === 'g') glifos.push({ x: cx, y: cy, simbolo: def.glifos[ig++], pisado: false });
+        else if (ch === 'H') alcapao = { x: cx, y: cy, aberto: false };
         else if (ch === 'z' || ch === 'Z') sarcofagos.push({ x: cx, y: cy, dorme: true, guardiao: ch === 'Z', sai: 0 });
         else if (ch === 'x') espinhos.push({ x: cx, y: cy, fase: (x * 0.21 + y * 0.47) % 2.8, altura: 0, antes: 0 });
         else if (ch === 'v') placas.push({ x: cx, y: cy, armada: true, fora: 0, baixa: false });
@@ -198,7 +207,62 @@
       const f = [[0, 1], [1, 0], [0, -1], [-1, 0]].find(([dx, dy]) => livreEm(zx + dx, zy + dy)) || [0, 1];
       z.frente = f;
     }
-    M.carregarNivel(def, mapa, { monstros, itens, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas }, alturas);
+    M.carregarNivel(def, mapa, entidades(), alturas);
+  }
+  const entidades = () => ({ monstros, itens, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, glifos, alcapao });
+  // abrir uma porta ou passagem (e lembrar disso)
+  function abrirNoMapa(x, y) { abertos.push([x, y, mapa[y][x]]); mapa[y][x] = 0; M.abrirBloco(x, y); }
+
+  // ------------------------------------------------------------------ Descer para a cidade subterrânea e voltar
+  function descerSubterraneo() {
+    superficie = {
+      def, mapa, visto, alturas, escada, mapaW, mapaH, monstros: monstros.filter(m => !m.morrendo), itens, pedrasQuiz, baus,
+      sarcofagos, espinhos, placas, alavancas, portao, glifos, alcapao, abertos, tempoFase, avisouNoite,
+      artefatos: J.artefatos, precisa: J.precisa, chave: J.chave, a: J.a,
+    };
+    for (const m of superficie.monstros) m.modelo = null;
+    sons.portal();
+    carregarDef(SUBTERRANEO);
+    J.artefatos = superficie.artefatos; J.precisa = superficie.precisa; J.chave = superficie.chave;
+    telaFase();
+  }
+  function voltarSuperficie() {
+    const s = superficie; superficie = null;
+    def = s.def; [nevR, nevG, nevB] = def.nevoa;
+    mapa = s.mapa; visto = s.visto; alturas = s.alturas; escada = s.escada; mapaW = s.mapaW; mapaH = s.mapaH;
+    monstros = s.monstros; itens = s.itens; pedrasQuiz = s.pedrasQuiz; baus = s.baus; sarcofagos = s.sarcofagos;
+    espinhos = s.espinhos; placas = s.placas; alavancas = s.alavancas; portao = s.portao; glifos = s.glifos; alcapao = s.alcapao;
+    abertos = s.abertos; tempoFase = s.tempoFase; avisouNoite = s.avisouNoite; tiros = [];
+    J.artefatos = s.artefatos; J.precisa = s.precisa; J.chave = s.chave;
+    // as portas que já estavam abertas são desenhadas de novo e abrem na hora
+    for (const [x, y, t] of abertos) mapa[y][x] = t;
+    M.carregarNivel(def, mapa, entidades(), alturas);
+    for (const [x, y] of abertos) { mapa[y][x] = 0; M.abrirBloco(x, y); }
+    // você aparece ao lado do alçapão
+    const ax = alcapao.x | 0, ay = alcapao.y | 0;
+    const lado = [[0, -1], [1, 0], [-1, 0], [0, 1]].find(([dx, dy]) => mapa[ay + dy] && mapa[ay + dy][ax + dx] === 0) || [0, -1];
+    J.x = ax + 0.5 + lado[0]; J.y = ay + 0.5 + lado[1]; J.a = Math.atan2(lado[1], lado[0]);
+    J.z = hChao(J.x, J.y); J.vz = 0; J.noChao = true; ultimaCasa = (J.x | 0) + ',' + (J.y | 0);
+    sons.portal();
+    mudarEstado('jogando', null); travarMouse();
+    avisar('Você subiu de volta para a cidade de cima!', 3);
+  }
+
+  // as pedras da charada: pise na ordem certa
+  function pisarGlifo(gl) {
+    if (gl.simbolo === def.ordemGlifos[glifoIdx]) {
+      gl.pisado = true; M.glifo(gl, true); glifoIdx++; sons.clique(); sons.item();
+      if (glifoIdx === def.ordemGlifos.length) {
+        alcapao.aberto = true; M.abrirAlcapao(); sons.porta(); sons.tesouro();
+        avisar('Um alçapão se abriu no chão! Uma escada desce para baixo da terra...', 4);
+      } else avisar(`${NOMES_SIMBOLO[gl.simbolo]}: certo! (${glifoIdx} de ${def.ordemGlifos.length})`, 1.8);
+    } else {
+      glifoIdx = 0;
+      for (const g of glifos) { g.pisado = false; M.glifo(g, false); }
+      sons.alerta();
+      dispararDardos((J.x | 0) + 0.5, (J.y | 0) + 0.5);
+      avisar('Ordem errada! As pedras voltaram... Leia a inscrição na parede de novo.', 3);
+    }
   }
 
   // ------------------------------------------------------------------ Mundo
@@ -477,6 +541,12 @@
   // Baús: abrem quando você chega perto e dão dois prêmios
   function abrirBau(b) {
     b.aberto = true; M.abrirBau(b); sons.bau();
+    if (b.ouro) {
+      tesouroPego = true; sons.vitoria();
+      J.mun.balas += 25; J.mun.flechas += 15; J.mun.cristais += 10; J.vida = J.vidaMax; subidasPendentes++;
+      avisar('💰 O TESOURO DA CIDADE SUBTERRÂNEA! Você ganhou um nível, vida cheia e muita munição!', 4);
+      return;
+    }
     const opcoes = [];
     if (J.vida < J.vidaMax) opcoes.push(['+30 de vida', () => { J.vida = Math.min(J.vidaMax, J.vida + 30); }]);
     opcoes.push(['+12 balas', () => { J.mun.balas += 12; }]);
@@ -534,7 +604,7 @@
     const d = Math.hypot(cx - J.x, linha + 0.5 - J.y);
     if (portao.estado === 'fechado' && J.y > linha + 0.5 && d < 2.6) {
       portao.estado = 'aberto';
-      for (const [x, y] of portao.casas) mapa[y][x] = 0;
+      for (const [x, y] of portao.casas) mapa[y][x] = 0; // (o portão se lembra sozinho)
       M.portao(true); sons.porta(); sons.alerta();
       avisar('O portão da cidade perdida se abriu...', 2.5);
     } else if (portao.estado === 'aberto' && J.y < linha - 0.9) {
@@ -546,6 +616,25 @@
     }
   }
   function atualizarDesafios(dt) {
+    // casa da charada
+    if (glifos.length && alcapao && !alcapao.aberto && J.noChao) {
+      const casa = (J.x | 0) + ',' + (J.y | 0);
+      if (casa !== ultimaCasa) {
+        ultimaCasa = casa;
+        const gl = glifos.find(g => naCasa(g));
+        if (gl && !gl.pisado) pisarGlifo(gl);
+      }
+    }
+    if (alcapao && alcapao.aberto && Math.hypot(alcapao.x - J.x, alcapao.y - J.y) < 0.45) { descerSubterraneo(); return; }
+    avisoInscricao -= dt;
+    if (def.charada && avisoInscricao <= 0) {
+      const px = J.x | 0, py = J.y | 0;
+      for (let y = py - 2; y <= py + 2 && avisoInscricao <= 0; y++) for (let x = px - 2; x <= px + 2; x++) {
+        if (mapa[y] && mapa[y][x] === 16 && Math.hypot(x + 0.5 - J.x, y + 0.5 - J.y) < 2.6 && !(alcapao && alcapao.aberto)) {
+          avisoInscricao = 9; avisar('📜 A inscrição na parede diz: "' + def.charada + '"', 8); break;
+        }
+      }
+    }
     atualizarPortao();
     // sarcófagos: os comuns abrem quando você chega perto; depois sai um monstro
     for (const z of sarcofagos) {
@@ -592,7 +681,7 @@
         alavIdx++;
         if (alavIdx === def.sequencia.length) {
           alavIdx = -1; sons.tesouro(); sons.porta();
-          for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) if (mapa[y][x] === 10) { mapa[y][x] = 0; M.abrirBloco(x, y); }
+          for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) if (mapa[y][x] === 10) abrirNoMapa(x, y);
           avisar('Ordem certa! A grade de ferro subiu!', 3);
         } else avisar(`Alavanca ${NOMES_SIMBOLO[l.simbolo]}: certo! (${alavIdx} de ${def.sequencia.length})`, 1.8);
       } else {
@@ -673,11 +762,12 @@
     for (let y = py - 1; y <= py + 1; y++) for (let x = px - 1; x <= px + 1; x++) {
       if (x < 0 || y < 0 || x >= mapaW || y >= mapaH) continue;
       const t = mapa[y][x], d = Math.hypot(x + 0.5 - J.x, y + 0.5 - J.y);
-      if (t === 5 && d < 1.3) { mapa[y][x] = 0; M.abrirBloco(x, y); sons.porta(); }
+      if (t === 5 && d < 1.3) { abrirNoMapa(x, y); sons.porta(); }
       else if (t === 6 && d < 1.3) {
-        if (J.chave) { mapa[y][x] = 0; M.abrirBloco(x, y); J.chave = false; sons.porta(); avisar('A chave abriu a porta dourada!'); }
+        if (J.chave) { abrirNoMapa(x, y); J.chave = false; sons.porta(); avisar('A chave abriu a porta dourada!'); }
         else if (avisoCooldown <= 0) { avisar('Esta porta está trancada. Ache a Chave do Templo!'); avisoCooldown = 3; }
-      } else if (t === 7 && d < 1.35) {
+      } else if (t === 18 && d < 1.35 && superficie) { voltarSuperficie(); return; }
+      else if (t === 7 && d < 1.35) {
         if (J.artefatos >= J.precisa) { proximoNivel(); return; }
         else if (avisoCooldown <= 0) {
           const f = J.precisa - J.artefatos;
@@ -799,7 +889,7 @@
     for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
       if (!visto[y][x]) continue;
       const t = mapa[y][x];
-      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : t === 14 ? '#e0b040' : '#b89a64';
+      mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : t === 14 ? '#e0b040' : t === 15 ? '#d8c8a8' : t === 16 ? '#ff9a50' : t === 17 ? '#60e0ff' : t === 18 ? '#ffffff' : '#b89a64';
       mctx.fillRect(x * c, y * c, c, c);
     }
     mctx.fillStyle = '#ff4030';
@@ -866,7 +956,7 @@
       quizCertos++; q.usada = true; M.pedraUsada(q); sons.tesouro();
       let abriu = false;
       for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
-        if (mapa[y][x] === 8 && Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < 3.5) { mapa[y][x] = 0; M.abrirBloco(x, y); abriu = true; }
+        if (mapa[y][x] === 8 && Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < 3.5) { abrirNoMapa(x, y); abriu = true; }
       }
       if (abriu) { sons.porta(); txt = 'Resposta certa! 🎉 Uma passagem secreta se abriu!'; }
       else txt = 'Resposta certa! 🎉 ' + premio();
@@ -956,7 +1046,7 @@
   }
 
   function telaFase() {
-    document.getElementById('fase-numero').textContent = `Fase ${nivelAtual + 1} de ${NIVEIS.length}`;
+    document.getElementById('fase-numero').textContent = def.secreto ? 'Lugar secreto 🤫' : `Fase ${nivelAtual + 1} de ${NIVEIS.length}`;
     document.getElementById('fase-nome').textContent = def.nome;
     document.getElementById('fase-objetivo').textContent = def.objetivo;
     mudarEstado('fase', 'tela-fase');
@@ -1031,5 +1121,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, get glifos() { return glifos; }, get alcapao() { return alcapao; }, get superficie() { return superficie; }, get tesouroPego() { return tesouroPego; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
 })();

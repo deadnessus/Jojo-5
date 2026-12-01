@@ -178,6 +178,12 @@ window.Mundo3D = (() => {
     }
   });
   const telasChao = {
+    caverna: tela(TS, TS, g => {
+      g.fillStyle = cor([44, 46, 52]); g.fillRect(0, 0, TS, TS);
+      for (let i = 0; i < 9; i++) { g.fillStyle = cor([70, 72, 80], (rnd() - 0.5) * 24); g.beginPath(); const x = rnd() * TS, y = rnd() * TS; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.lineTo(x + Math.cos(a) * (6 + rnd() * 8), y + Math.sin(a) * (6 + rnd() * 8)); } g.fill(); }
+      for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(80,150,200,0.25)'; g.fillRect(rnd() * TS, rnd() * TS, 1, 1); }
+      rachaduras(g, 5);
+    }, 22),
     grama: tela(TS, TS, g => {
       g.fillStyle = cor([62, 92, 36]); g.fillRect(0, 0, TS, TS);
       for (let i = 0; i < 14; i++) { g.fillStyle = cor([70 + rnd() * 30, 100 + rnd() * 30, 36 + rnd() * 16], 0, 0.6); circulo(g, rnd() * TS, rnd() * TS, 4 + rnd() * 9); }
@@ -308,6 +314,24 @@ window.Mundo3D = (() => {
     for (const x of [24, 104]) simbolo(g, 'olho', x, 16, 9, '#3a2410');
     for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,100,30,0.5)'; circulo(g, rnd() * 128, rnd() * 32, 2 + rnd() * 4); }
   }, 18);
+  const telaInscricao = tela(TS, TS * 2, g => {
+    g.fillStyle = cor([186, 160, 116]); g.fillRect(0, 0, TS, TS * 2);
+    g.strokeStyle = cor([110, 40, 24]); g.lineWidth = 3; g.strokeRect(4, 4, 56, 120);
+    const nomes = ['sol', 'cobra', 'olho', 'ankh'];
+    for (let lin = 0; lin < 5; lin++) for (let col = 0; col < 3; col++) simbolo(g, nomes[(lin * 3 + col) % 4], 14 + col * 18, 18 + lin * 18, 6, 'rgba(60,30,10,0.85)');
+    g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a10'; g.fillText('?', 32, 118);
+  }, 16);
+  const telaBuraco = tela(TS, TS, g => {
+    // degraus descendo para o escuro
+    for (let i = 0; i < 8; i++) { const v = 90 - i * 12; g.fillStyle = `rgb(${v},${v * 0.85},${v * 0.65})`; g.fillRect(0, i * 8, TS, 8); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, i * 8 + 6, TS, 2); }
+    const gr = g.createLinearGradient(0, 0, 0, TS); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.95)'); g.fillStyle = gr; g.fillRect(0, 0, TS, TS);
+  });
+  const telaSubida = tela(TS, TS * 2, g => {
+    // escada subindo para a luz lá em cima
+    for (let i = 0; i < 12; i++) { const v = 40 + i * 17; g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 20)})`; g.fillRect(8, 128 - (i + 1) * 10, 48, 10); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(8, 128 - (i + 1) * 10, 48, 2); }
+    const gr = g.createLinearGradient(0, 0, 0, 50); gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(1, 'rgba(255,255,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, TS, 50);
+    g.fillStyle = cor([60, 62, 70]); g.fillRect(0, 0, 8, 128); g.fillRect(56, 0, 8, 128);
+  });
   const telaFaixas = tela(32, 32, g => {
     g.fillStyle = '#d8a828'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#2050a0'; for (let y = 0; y < 32; y += 8) g.fillRect(0, y, 32, 4);
@@ -375,6 +399,19 @@ window.Mundo3D = (() => {
   const matFerro = new T.MeshLambertMaterial({ color: 0x55565e, emissive: 0x0a0a0c });
   const matsSimbolo = {}; for (const n of ['sol', 'cobra', 'olho', 'ankh']) matsSimbolo[n] = new T.MeshLambertMaterial({ map: textura(telaSimbolo(n)) });
   const matPedraLisa = new T.MeshLambertMaterial({ color: 0x8a7a66 });
+  const telaArenito = tela(32, 32, g => {
+    g.fillStyle = cor([214, 188, 140]); g.fillRect(0, 0, 32, 32);
+    for (let i = 0; i < 40; i++) { g.fillStyle = cor([190, 160, 112], (rnd() - 0.5) * 30, 0.5); g.fillRect(rnd() * 32, rnd() * 32, 1 + rnd() * 4, 1); }
+    rachaduras(g, 1);
+  }, 14);
+  const matEstatua = relevo(new T.MeshLambertMaterial({ map: textura(telaArenito, 1, 1), emissive: 0x2a2014 }), 1.2);
+  const matRochaCaverna = relevo(new T.MeshLambertMaterial({ map: textura(telaRocha, 1, 1), color: 0x9098a8 }), 3);
+  const matInscricao = relevo(new T.MeshLambertMaterial({ map: textura(telaInscricao), emissive: 0x1a1006 }), 1.5);
+  const matCristal = new T.MeshLambertMaterial({ color: 0x80e8ff, emissive: 0x2a90c0 });
+  const matCristalRoxo = new T.MeshLambertMaterial({ color: 0xd0a0ff, emissive: 0x6a30a0 });
+  const matOlhoEstatua = new T.MeshBasicMaterial({ color: 0xffb030 });
+  const matBuraco = new T.MeshBasicMaterial({ map: textura(telaBuraco, 1, 1, true) });
+  const matSubida = new T.MeshBasicMaterial({ map: textura(telaSubida, 1, 1, true) });
   const matSombra = new T.MeshBasicMaterial({ map: textura(telaSombra, 1, 1, true), transparent: true, depthWrite: false });
   const geoSombra = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const sombra = (tam) => { const m = new T.Mesh(geoSombra, matSombra); m.scale.set(tam, 1, tam); m.position.y = 0.012; m.renderOrder = 1; return m; };
@@ -590,7 +627,8 @@ window.Mundo3D = (() => {
   cena.add(ceu);
 
   // ------------------------------------------------------------------ Montar a fase
-  let espinhosMalha = null, chamas = null, tempoLonge = 0;
+  let fogosBraseiro = [];
+  let espinhosMalha = null, chamas = null, tempoLonge = 0, luzesExtra = [], glifoMods = [], alcapaoMod = null;
   let nivel = null, descartar = [], blocos = {}, animandoBlocos = [], tochas = [], detritos = [], portais = [];
   let tempoLuzes = 0;
 
@@ -603,6 +641,7 @@ window.Mundo3D = (() => {
     if (nivel) { cena.remove(nivel); for (const d of descartar) d.dispose(); }
     for (const d of detritos) cena.remove(d.m);
     nivel = new T.Group(); cena.add(nivel);
+    luzesExtra = []; glifoMods = []; alcapaoMod = null; fogosBraseiro = [];
     descartar = []; blocos = {}; animandoBlocos = []; tochas = []; detritos = []; portais = [];
     const H = mapa.length, W = mapa[0].length;
     nivelW = W; nivelH = H;
@@ -616,6 +655,8 @@ window.Mundo3D = (() => {
     ceu.visible = ceuAberto;
     if (ceuAberto) { ambiente.intensity = 1.0; ambiente.color.set(COR_AMB_SELVA); hemis.intensity = 2.0; sol.intensity = 1.5; hemis.color.set(0xd8ecd0); hemis.groundColor.set(0x3a4a28); sol.color.set(0xfff0d8); }
     else { ambiente.intensity = 0.6; ambiente.color.set(0x9a8a78); hemis.intensity = 0; sol.intensity = 0; }
+    if (def.caverna) { ambiente.intensity = 1.05; ambiente.color.set(0x90a0c8); }
+    luzPortal.color.setHex(0x40d0ff);
     base = { ceu: ceuAberto, nevoa: corNevoa.clone(), longe: cena.fog.far, amb: ambiente.intensity, hemis: hemis.intensity, sol: sol.intensity };
     lua.visible = luaDisco.visible = ceuAberto;
 
@@ -625,7 +666,7 @@ window.Mundo3D = (() => {
     chao.rotation.x = -Math.PI / 2; chao.position.set(W / 2, 0, H / 2); nivel.add(chao);
     descartar.push(chao.geometry, chao.material);
     if (!ceuAberto) {
-      const texTeto = textura(telaTeto, W, H); descartar.push(texTeto);
+      const texTeto = def.caverna ? textura(telaRocha, W / 2, H / 2) : textura(telaTeto, W, H); descartar.push(texTeto);
       const teto = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshLambertMaterial({ map: texTeto }));
       teto.rotation.x = Math.PI / 2; teto.position.set(W / 2, PAREDE, H / 2); nivel.add(teto);
       descartar.push(teto.geometry, teto.material);
@@ -667,8 +708,8 @@ window.Mundo3D = (() => {
       }
     }
 
-    // dentro das casas da cidade: chão de ladrilho e teto
-    if (ceuAberto) {
+    // dentro das casas: chão de ladrilho e teto (na cidade e na cidade subterrânea)
+    if (ceuAberto || def.casas) {
       const dentro = [], foraCasa = [];
       const ch = (x, y) => (def.mapa[y] || '')[x] || '#';
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -682,7 +723,7 @@ window.Mundo3D = (() => {
       // tufos de grama em 3D na rua
       const tufos = [];
       for (const [x, y] of foraCasa) for (let k = 0; k < 2; k++) if (rnd() < 0.8) tufos.push([x + 0.1 + rnd() * 0.8, y + 0.1 + rnd() * 0.8]);
-      if (tufos.length) {
+      if (tufos.length && ceuAberto) {
         const g1 = new T.PlaneGeometry(0.4, 0.3).translate(0, 0.15, 0), g2 = g1.clone().rotateY(Math.PI / 2);
         const geoT = new T.BufferGeometry();
         const juntar = (a, b) => { const r = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) { const A = a.attributes[n].array, B = b.attributes[n].array, C = new Float32Array(A.length + B.length); C.set(A); C.set(B, A.length); r.setAttribute(n, new T.BufferAttribute(C, a.attributes[n].itemSize)); } const ia = a.index.array, ib = b.index.array, I = []; for (const v of ia) I.push(v); for (const v of ib) I.push(v + a.attributes.position.count); r.setIndex(I); return r; };
@@ -711,13 +752,17 @@ window.Mundo3D = (() => {
     }
 
     // paredes: uma "malha repetida" para cada tipo de parede (rápido no celular)
-    const porTipo = {}, especiais = [], portaoCasas = [];
+    const porTipo = {}, especiais = [], portaoCasas = [], estatuas = [], cristaisMapa = [], saidas = [];
     let pir = null;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = mapa[y][x];
       if (!t) continue;
       if (t === 9) { if (!pir) pir = { x0: x, y0: y, x1: x, y1: y }; pir.x0 = Math.min(pir.x0, x); pir.y0 = Math.min(pir.y0, y); pir.x1 = Math.max(pir.x1, x); pir.y1 = Math.max(pir.y1, y); continue; }
       if (t === 12 || t === 14) continue; // árvore (desenhada com a floresta) e borda da escadaria (desenhada com ela)
+      if (t === 15) { estatuas.push([x, y, def.mapa[y][x] === 'J' ? 1.7 : 1]); continue; }
+      if (t === 17) { cristaisMapa.push([x, y]); continue; }
+      if (t === 16) { const m = new T.Mesh(geoAltura(PAREDE), matInscricao); m.position.set(x + 0.5, PAREDE / 2, y + 0.5); nivel.add(m); continue; }
+      if (t === 18) { saidas.push([x, y]); const m = new T.Mesh(geoAltura(PAREDE), matRochaCaverna); m.position.set(x + 0.5, PAREDE / 2, y + 0.5); nivel.add(m); continue; }
       if (t === 13) { portaoCasas.push([x, y]); continue; }
       const hb = hA(x, y);
       if (t >= 5) especiais.push([x, y, hb]);
@@ -815,6 +860,66 @@ window.Mundo3D = (() => {
       teto.position.set(cx, topo + 1.72, cz); nivel.add(teto);
       return topo + 1.85;
     };
+    function construirEscada(es, mat) {
+      const n = es.degraus, run = (es.zBase - es.zTopo) / n, rise = es.altura / n, larg = es.x1 - es.x0, ex = es.x0 + larg / 2;
+      for (let i = 1; i <= n; i++) {
+        const m = new T.Mesh(caixaPedra(larg, i * rise, run, 1.2), mat);
+        m.position.set(ex, i * rise / 2, es.zBase - (i - 0.5) * run); nivel.add(m);
+      }
+    }
+    if (!pir && def.escada) {
+      const matE = relevo(new T.MeshLambertMaterial({ map: textura(telasChao.templo, 1, 1) }), 1.5); descartar.push(matE, matE.map);
+      construirEscada(def.escada, matE);
+    }
+    // estátuas de faraó (viradas para o lado livre), com olhos que brilham
+    for (const [x, y, k] of estatuas) {
+      const f = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => mapa[y + dy] && mapa[y + dy][x + dx] === 0) || [0, 1];
+      const g = new T.Group(); g.position.set(x + 0.5, 0, y + 0.5); g.rotation.y = Math.atan2(f[0], f[1]); g.scale.setScalar(k);
+      peca(caixaPedra(1.0, 0.5, 1.0, 1), matEstatua, 0, 0.25, 0, g);                 // pedestal
+      peca(caixaPedra(0.7, 1.2, 0.6, 1), matEstatua, 0, 1.1, 0, g);                  // pernas e saia
+      peca(caixaPedra(0.85, 0.8, 0.5, 1), matEstatua, 0, 2.1, 0, g);                 // peito
+      peca(caixaPedra(0.95, 0.22, 0.22, 1), matEstatua, 0, 2.15, 0.3, g);            // braços cruzados
+      peca(caixaPedra(0.46, 0.5, 0.46, 1), matEstatua, 0, 2.75, 0.02, g);            // cabeça
+      peca(caixaPedra(0.72, 0.45, 0.42, 1), matEstatua, 0, 2.85, -0.08, g);          // toucado
+      for (const sx of [-0.27, 0.27]) peca(caixaPedra(0.16, 0.6, 0.12, 1), matEstatua, sx, 2.45, 0.12, g);
+      peca(caixaPedra(0.1, 0.22, 0.08, 1), matEstatua, 0, 2.42, 0.25, g);            // barba
+      for (const sx of [-0.1, 0.1]) peca(caixa(0.08, 0.04, 0.02), matOlhoEstatua, sx, 2.8, 0.25, g);
+      const cajado = peca(tubo(0.04, 0.04, 2.4, 6), matEstatua, 0.42, 1.7, 0.28, g); cajado.rotation.z = 0.08;
+      peca(caixaPedra(0.12, 0.12, 0.12, 1), matEstatua, 0.5, 2.95, 0.28, g);
+      nivel.add(g);
+      // braseiro com fogo na frente da estátua (ilumina a galeria)
+      if (k === 1) {
+        const bx = x + 0.5 + f[0] * 0.85, bz = y + 0.5 + f[1] * 0.85;
+        const br = new T.Group(); br.position.set(bx, 0, bz);
+        peca(tubo(0.05, 0.08, 0.7, 6), matFerro, 0, 0.35, 0, br);
+        peca(tubo(0.22, 0.12, 0.14, 8), OURO, 0, 0.75, 0, br);
+        const fogo = new T.Sprite(new T.SpriteMaterial({ map: texChama, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); descartar.push(fogo.material);
+        fogo.position.y = 1.0; fogo.scale.set(0.32, 0.55, 1); br.add(fogo);
+        nivel.add(br);
+        fogosBraseiro.push(fogo);
+        luzesExtra.push({ h: 0.15, x: bx, z: bz, fase: (x * 3 + y) % 7 });
+      }
+    }
+    // cristais brilhantes (azuis e roxos) que iluminam a caverna
+    for (const [x, y] of cristaisMapa) {
+      const g = new T.Group(); g.position.set(x + 0.5, 0, y + 0.5);
+      const roxo = (x + y) % 3 === 0, mat = roxo ? matCristalRoxo : matCristal;
+      for (let i = 0; i < 5; i++) {
+        const c = peca(forma('cri', () => new T.OctahedronGeometry(0.16)), mat, (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5, g);
+        const alt = 0.6 + rnd() * 1.2; c.scale.set(1, alt / 0.32, 1); c.position.y = alt / 2; c.rotation.set((rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.5);
+      }
+      const b = brilho(roxo ? 0xb070ff : 0x60d0ff, 1.8, 0.4); b.position.y = 0.9; g.add(b);
+      nivel.add(g);
+      luzesExtra.push({ h: 0, x: x + 0.5, z: y + 0.5, cor: roxo ? 0xb070ff : 0x50c8ff, fase: 0 });
+    }
+    // escada que sobe de volta (luz lá em cima)
+    for (const [x, y] of saidas) {
+      const f = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([dx, dy]) => mapa[y + dy] && mapa[y + dy][x + dx] === 0) || [0, -1];
+      const p = new T.Mesh(new T.PlaneGeometry(1, 2), matSubida); descartar.push(p.geometry);
+      p.position.set(x + 0.5 + f[0] * 0.51, 1, y + 0.5 + f[1] * 0.51); p.rotation.y = Math.atan2(f[0], f[1]); nivel.add(p);
+      const b = brilho(0xfff4d8, 1.6, 0.5); b.position.set(x + 0.5 + f[0] * 0.7, 1.4, y + 0.5 + f[1] * 0.7); nivel.add(b);
+      luzPortal.color.setHex(0xfff0d0); luzPortal.position.set(x + 0.5 + f[0] * 1.2, 1.6, y + 0.5 + f[1] * 1.2);
+    }
     if (pir) {
       const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1;
       const es = def.escada;
@@ -822,11 +927,7 @@ window.Mundo3D = (() => {
       else {
         // pirâmide alta com degraus do tamanho dos quadrados do mapa, escadaria na frente e templo no topo
         const cx = pir.x0 + w / 2, topo = construirPiramide(cx, pir.y0 + h / 2, w, h, es.altura / 5, 1, false);
-        const n = es.degraus, run = (es.zBase - es.zTopo) / n, rise = es.altura / n, larg = es.x1 - es.x0, ex = es.x0 + larg / 2;
-        for (let i = 1; i <= n; i++) {
-          const m = new T.Mesh(caixaPedra(larg, i * rise, run, 1.2), matPir);
-          m.position.set(ex, i * rise / 2, es.zBase - (i - 0.5) * run); nivel.add(m);
-        }
+        construirEscada(es, matPir);
         // bordas inclinadas dos dois lados (como nas pirâmides da selva)
         const L = Math.hypot(es.zBase - es.zTopo, es.altura), ang = Math.atan2(es.altura, es.zBase - es.zTopo);
         for (const bx of [es.x0 - 0.35, es.x1 + 0.35]) {
@@ -896,10 +997,10 @@ window.Mundo3D = (() => {
       nivel.add(troncos, copas1, copas2);
     }
     const mat = new T.Matrix4();
-    const altDe = t => (ceuAberto && +t === 3 ? ALTURA_TEMPLO : PAREDE);
+    const altDe = t => (def.alturaTipo && def.alturaTipo[t]) || (ceuAberto && +t === 3 ? ALTURA_TEMPLO : PAREDE);
     for (const t in porTipo) {
       const lista = porTipo[t], alt = altDe(t);
-      const im = new T.InstancedMesh(geoAltura(alt), matParede[t], lista.length);
+      const im = new T.InstancedMesh(geoAltura(alt), def.caverna && +t === 2 ? matRochaCaverna : matParede[t], lista.length);
       lista.forEach(([x, y], i) => { mat.makeTranslation(x + 0.5, alt / 2, y + 0.5); im.setMatrixAt(i, mat); });
       nivel.add(im); descartar.push(im);
     }
@@ -941,6 +1042,7 @@ window.Mundo3D = (() => {
       chamas = new T.Points(gch, mch);
       nivel.add(cabos, chamas); descartar.push(cabos, gch, mch);
     } else chamas = null;
+    for (const l of luzesExtra) tochas.push(l);
 
     for (const b of ents.baus) {
       const g = new T.Group(); g.position.set(b.x, hA(b.x, b.y), b.y);
@@ -949,15 +1051,18 @@ window.Mundo3D = (() => {
       const lados = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
       const l = lados.find(([dx, dy]) => livreEm((b.x | 0) + dx, (b.y | 0) + dy)) || lados[0];
       g.rotation.y = l[2];
-      peca(caixa(0.56, 0.3, 0.38), matMadeira, 0, 0.15, 0, g);
-      for (const x of [-0.24, 0.24]) peca(caixa(0.04, 0.31, 0.39), OURO, x, 0.15, 0, g);
+      const corpoB = b.ouro ? OURO : matMadeira;
+      if (b.ouro) { g.scale.setScalar(1.35); const bt = brilho(0xffd070, 1.4, 0.5); bt.position.y = 0.5; g.add(bt); }
+      peca(caixa(0.56, 0.3, 0.38), corpoB, 0, 0.15, 0, g);
+      for (const x of [-0.24, 0.24]) peca(caixa(0.04, 0.31, 0.39), b.ouro ? VERMELHO : OURO, x, 0.15, 0, g);
       const tampa = new T.Group(); tampa.position.set(0, 0.3, -0.19); g.add(tampa);
-      peca(caixa(0.56, 0.12, 0.38), matMadeira, 0, 0.06, 0.19, tampa);
+      peca(caixa(0.56, 0.12, 0.38), corpoB, 0, 0.06, 0.19, tampa);
       for (const x of [-0.24, 0.24]) peca(caixa(0.04, 0.13, 0.39), OURO, x, 0.06, 0.19, tampa);
       peca(caixa(0.08, 0.1, 0.03), OURO, 0, 0.0, 0.39, tampa);
       const luz = brilho(0xffd070, 0.9, 0); luz.position.y = 0.45; g.add(luz);
       g.add(sombra(0.9));
       nivel.add(g); b.modelo = { g, tampa, luz, t: -1 };
+      if (b.aberto) { tampa.rotation.x = -1.9; b.modelo.t = 9; }
     }
     const centroAlav = ents.alavancas.length ? ents.alavancas.reduce((a, l) => [a[0] + l.x / ents.alavancas.length, a[1] + l.y / ents.alavancas.length], [0, 0]) : [0, 0];
     for (const z of ents.sarcofagos) {
@@ -970,6 +1075,7 @@ window.Mundo3D = (() => {
       if (z.guardiao) { for (const sx of [-0.07, 0.07]) peca(caixa(0.05, 0.025, 0.01), new T.MeshBasicMaterial({ color: 0xff3010 }), 0.28 + sx, 1.0, 0.035, tampa); }
       g.add(sombra(0.9));
       nivel.add(g); z.modelo = { g, tampa, t: -1 };
+      if (!z.dorme) { tampa.rotation.y = -1.75; z.modelo.t = 9; }
     }
     if (ents.espinhos.length) {
       const n = ents.espinhos.length;
@@ -1002,6 +1108,24 @@ window.Mundo3D = (() => {
       const hq = hA(q.x, q.y);
       p.position.set(q.x, hq + 0.425, q.y); nivel.add(p); q.modelo = p;
       const b = brilho(0xffd040, 0.6, 0.5); b.position.set(q.x, hq + 1.0, q.y); nivel.add(b); q.brilho = b;
+      if (q.usada) pedraUsada(q);
+    }
+    // pedras com símbolos no chão (charada) e o alçapão
+    for (const gl of ents.glifos || []) {
+      const mt = matsSimbolo[gl.simbolo].clone(); mt.emissive = new T.Color(0x000000); descartar.push(mt);
+      const m = new T.Mesh(caixa(0.8, 0.05, 0.8), [matPedraLisa, matPedraLisa, mt, matPedraLisa, matPedraLisa, matPedraLisa]);
+      m.position.set(gl.x, 0.025, gl.y); nivel.add(m);
+      gl.modelo = m; glifoMods.push(gl);
+      glifo(gl, gl.pisado);
+    }
+    const al = ents.alcapao;
+    if (al) {
+      const buraco = new T.Mesh(new T.PlaneGeometry(0.9, 0.9), matBuraco); descartar.push(buraco.geometry);
+      buraco.rotation.x = -Math.PI / 2; buraco.position.set(al.x, 0.008, al.y); nivel.add(buraco);
+      const tampa = new T.Mesh(caixa(0.95, 0.07, 0.95), [matPedraLisa, matPedraLisa, matsSimbolo.ankh, matPedraLisa, matPedraLisa, matPedraLisa]);
+      tampa.position.set(al.x, 0.035, al.y); nivel.add(tampa);
+      const luzB = brilho(0x80c0ff, 0.9, 0); luzB.position.set(al.x, 0.3, al.y); nivel.add(luzB);
+      alcapaoMod = { tampa, luzB, x0: al.x, v: al.aberto ? 1 : 0, alvo: al.aberto ? 1 : 0 };
     }
     tempoLuzes = 0;
     temSol = ceuAberto;
@@ -1054,6 +1178,12 @@ window.Mundo3D = (() => {
   }
   function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, t.alt === undefined ? 0.55 : t.alt, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
   function remover(e) { if (e.modelo) { (e.modelo.g || e.modelo).removeFromParent(); if (e.modelo.sombra) e.modelo.sombra.removeFromParent(); e.modelo = null; } }
+  function glifo(gl, pisado) {
+    if (!gl.modelo) return;
+    gl.modelo.position.y = pisado ? 0.006 : 0.025;
+    gl.modelo.material[2].emissive.setHex(pisado ? 0x806010 : 0x000000);
+  }
+  function abrirAlcapao() { if (alcapaoMod) alcapaoMod.alvo = 1; }
   function pedraUsada(q) { q.modelo.material = matPedraUsada; q.brilho.visible = false; }
   function abrirBloco(x, y) {
     const m = blocos[x + ',' + y];
@@ -1150,6 +1280,13 @@ window.Mundo3D = (() => {
     }
     pp.needsUpdate = true;
     poeira.position.set(Math.floor(J.x / 8) * 8, cam.position.y, Math.floor(J.y / 8) * 8);
+    // alçapão: a tampa de pedra desliza para o lado
+    if (alcapaoMod) {
+      const a = alcapaoMod;
+      if (a.v < a.alvo) a.v = Math.min(1, a.v + dt * 0.8);
+      a.tampa.position.x = a.x0 + a.v * 0.95; a.tampa.position.y = 0.035 + a.v * 0.03;
+      a.luzB.material.opacity = a.v * (0.35 + Math.sin(seg * 2) * 0.1);
+    }
     // sarcófagos abrindo
     for (const z of (s.sarcofagos || [])) {
       const md = z.modelo; if (!md || md.t < 0 || md.t > 1) continue;
@@ -1258,8 +1395,10 @@ window.Mundo3D = (() => {
       const t = tochas[i];
       if (!t) { l.intensity = 0; return; }
       l.position.set(t.x, t.h + ALTURA * 0.62, t.z);
-      l.intensity = 1.9 + Math.sin(seg * 9 + t.fase) * 0.35 + Math.sin(seg * 23 + t.fase * 2) * 0.2;
+      l.color.setHex(t.cor || 0xff8a30);
+      l.intensity = t.cor ? 2.2 + Math.sin(seg * 2 + t.x) * 0.3 : 1.9 + Math.sin(seg * 9 + t.fase) * 0.35 + Math.sin(seg * 23 + t.fase * 2) * 0.2;
     });
+    fogosBraseiro.forEach((f, i) => { const k = 1 + Math.sin(seg * 10 + i) * 0.12; f.scale.set(0.32 * k, 0.55 * (2 - k), 1); });
     if (chamas) chamas.material.size = 0.34 * (1 + Math.sin(seg * 11) * 0.06 + Math.sin(seg * 23) * 0.04);
     // longe demais (escondido pela neblina): não precisa desenhar
     tempoLonge -= dt;
@@ -1316,5 +1455,5 @@ window.Mundo3D = (() => {
 
   // objetos que entram no meio da fase
   const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles, sombra: ren.shadowMap.enabled, solSombra: sol.castShadow, sol: sol.intensity, amb: ambiente.intensity, hemis: hemis.intensity, temSol, qualidade });
-  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, disparo, desenhar, ALTURA };
+  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, glifo, abrirAlcapao, disparo, desenhar, ALTURA };
 })();

@@ -12,6 +12,8 @@
 //  b  baú   k  chave   Q  Pedra das Perguntas   A  árvore da selva
 //  ^  topo da pirâmide (chão alto)   K  borda de pedra da escadaria
 //  O  portão da cidade (abre quando você chega e fecha sozinho depois que você entra)
+//  X  estátua   J  estátua gigante   I  inscrição na parede   *  cristal brilhante   U  escada que sobe
+//  g  pedra com símbolo (charada)   H  alçapão   $  tesouro de ouro
 //  x  espinhos que saem do chão   v  placa que dispara dardos das paredes   l  alavanca
 'use strict';
 
@@ -129,6 +131,10 @@ const NIVEIS = [
       [34, 37, 34, 37, 0.4],
       [35, 37, 35, 37, 0.4],
     ],
+    // a casa da charada: pise nas pedras na ordem certa e abre um alçapão para a cidade subterrânea
+    glifos: ['olho', 'ankh', 'sol', 'cobra'],
+    ordemGlifos: ['sol', 'cobra', 'olho', 'ankh'],
+    charada: 'Para abrir o caminho para baixo da terra, pise nas pedras nesta ordem: primeiro onde nasce a luz, depois em quem rasteja no chão, depois em quem tudo vê e, por último, na chave da vida.',
     armas: ['pistola', 'arco'],
     artefatos: ['idolo', 'escaravelho', 'amuleto'],
     mapa: [
@@ -181,11 +187,11 @@ const NIVEIS = [
       'M....Q..........#######A.................#######A...A....####..##.##.M',
       'MA.......Z......A.................s..................................M',
       'M.###S###........##.##.#.###.............#####D#####.................M',
-      'M.#,,,,,#............A...................#,,,,,,,,,#A.....####D####..M',
-      'M.#,,,,,#A....s..#.........#.............#z,,,b,,,,#...s..#,,,,,,,#..M',
+      'M.#,,,,,#............A...................#,,,,,,,,b#A.....####D####..M',
+      'M.#,,,,,#A....s..#.........#.............#,g,g,g,g,#...s..#,,,,,,,#..M',
       'M.#,b,,b#........#.......h...............#,,,,,,,,,#.....A#,,b,,,,#..M',
-      'M.#h,,,h#A.................#.............#,,,,,,,,,#......#,,,,,,,#..M',
-      'M.#######........#....#.####.............########.##......#########..M',
+      'M.#h,,,h#A.................#.............#z,,,H,,,,#......#,,,,,,,#..M',
+      'M.#######........#....#.####.............#####I#####......#########..M',
       'MA.........A...A.......................................A.............M',
       'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMOOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM',
       'AAAAAAAAAAAAAAAAAAAAAAAAA................A.A.AAAAAAAAAAAAAAAAAAAAAAAAA',
@@ -291,4 +297,88 @@ const NIVEIS = [
   },
 ];
 
-if (typeof module !== 'undefined') module.exports = NIVEIS;
+// Lugar secreto: a cidade embaixo da terra (abre pelo alçapão da casa da charada)
+const SUBTERRANEO = {
+  nome: 'A Cidade Subterrânea',
+  objetivo: 'Uma cidade perdida embaixo da terra! Desça a escada, passe pela Galeria das Estátuas, explore a cidade e ache o tesouro no templo de ouro. A escada do outro lado volta para cima.',
+  secreto: true,
+  ceu: false,
+  caverna: true,
+  casas: true,
+  chao: 'caverna',
+  escurece: 15,
+  nevoa: [10, 14, 24],
+  angulo: Math.PI / 2,
+  alturaParede: 6,
+  alturaTipo: { 1: 1.5, 4: 2.6 },
+  quiz: { dificil: false, seguidas: 1 },
+  monstroDoSarcofago: 'm',
+  escada: { x0: 21, x1: 25, zTopo: 4, zBase: 10, altura: 3, degraus: 8 },
+  degraus: [
+    [21, 1, 24, 3, 3],   // patamar lá no alto
+    [15, 35, 15, 35, 0.8],
+    [16, 35, 16, 35, 0.4],
+    [30, 36, 30, 36, 0.8],
+    [11, 42, 11, 42, 0.4],
+    [12, 42, 12, 42, 0.8],
+    [33, 42, 33, 42, 0.4],
+    [1, 30, 1, 30, 0.4],
+    [44, 33, 44, 33, 0.4],
+    [27, 46, 27, 46, 0.4],
+    [18, 46, 18, 46, 0.8],
+  ],
+  armas: ['cajado'],
+  artefatos: [],
+  mapa: [
+    'MMMMMMMMMMMMMMMMMMMMTTTTTTMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT.@..TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTTTT....TTTTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTX........XTMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMT..........TMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMTTTT....TTTTMMMMMMMMMMMMMMMMM',
+    'M...*....................................*...M',
+    'M............*.....J......J.....*..s.........M',
+    'M.#######.s......p....s.....p.......########.M',
+    'M.#,,,,,#..######.......h....######.#,,,,,,#.M',
+    'M.#,,m,,D..#,,,,#............#,,,,#.D,,,b,,#.M',
+    'M.#,,,c,#..#,w,,#...s.....s..#,b,,#.#,,,,,,#.M',
+    'M.#######..#,,,,#............#,,f,#.########.M',
+    'M..........##D###............##D###..........M',
+    'M.....s.......................m..............M',
+    'M.########*.........xxxxxx.......*.#########.M',
+    'M.#,,,,,,#..........xxxxxx.........#,,,,,,,#.M',
+    'M.#,,b,,,D.......GGGGG..GGGGG......D,,cm,,,#.M',
+    'M.#,,,,,,#.......G..........G......#,,,,,,,#.M',
+    'M.########...s...G.G......G.G...s..#########.M',
+    'M................G...v..v...G................M',
+    'M*...............G..........G...........s...*M',
+    'M..###D###.......G....$.....G.......###D###..M',
+    'M..#,,,,,#.......G.G......G.G.......#,,,,,#..M',
+    'M..#,,,h,#.......G..........G.......#,,h,,#..M',
+    'M..#z,,,,#.......GGGGGGGGGGGG.......#,,,,z#..M',
+    'M..#######....*................*....#######..M',
+    'M............................................M',
+    'MMMMMMMMMMMMMMMMMMMMMMUUMMMMMMMMMMMMMMMMMMMMMM',
+  ],
+};
+
+if (typeof module !== 'undefined') { module.exports = NIVEIS; module.exports.SUBTERRANEO = SUBTERRANEO; }
