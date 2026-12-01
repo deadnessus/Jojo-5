@@ -327,10 +327,21 @@ window.Mundo3D = (() => {
     const gr = g.createLinearGradient(0, 0, 0, TS); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.95)'); g.fillStyle = gr; g.fillRect(0, 0, TS, TS);
   });
   const telaSubida = tela(TS, TS * 2, g => {
-    // escada subindo para a luz lá em cima
-    for (let i = 0; i < 12; i++) { const v = 40 + i * 17; g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 20)})`; g.fillRect(8, 128 - (i + 1) * 10, 48, 10); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(8, 128 - (i + 1) * 10, 48, 2); }
-    const gr = g.createLinearGradient(0, 0, 0, 50); gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(1, 'rgba(255,255,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, TS, 50);
-    g.fillStyle = cor([60, 62, 70]); g.fillRect(0, 0, 8, 128); g.fillRect(56, 0, 8, 128);
+    // escada de madeira subindo para a luz lá em cima
+    g.fillStyle = '#120a04'; g.fillRect(0, 0, TS, 128);
+    for (let i = 0; i < 12; i++) {
+      const y = 128 - (i + 1) * 10, luz = 0.45 + i * 0.07;
+      g.fillStyle = cor([Math.min(255, 150 * luz + 30), Math.min(255, 96 * luz + 18), Math.min(255, 50 * luz + 8)], (rnd() - 0.5) * 16);
+      g.fillRect(8, y + 1, 48, 8);                                   // tábua do degrau
+      g.strokeStyle = 'rgba(50,25,8,0.55)'; g.lineWidth = 0.6;       // veios da madeira
+      for (let k = 0; k < 3; k++) { const vy = y + 2.5 + k * 2 + rnd(); g.beginPath(); g.moveTo(8, vy); for (let xx = 8; xx <= 56; xx += 6) g.lineTo(xx, vy + Math.sin(xx * 0.3 + i) * 0.7); g.stroke(); }
+      g.fillStyle = 'rgba(255,220,160,0.25)'; g.fillRect(8, y + 1, 48, 1);   // borda clara da tábua
+      g.fillStyle = '#2a1608'; g.fillRect(8, y + 8, 48, 2);                  // sombra embaixo
+      g.fillStyle = '#1a1008'; g.fillRect(13, y + 4, 1.5, 1.5); g.fillRect(49, y + 4, 1.5, 1.5); // pregos
+    }
+    const gr = g.createLinearGradient(0, 0, 0, 55); gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, TS, 55);
+    // laterais de madeira (as vigas da escada)
+    for (const x0 of [0, 56]) { g.fillStyle = cor([96, 58, 26]); g.fillRect(x0, 0, 8, 128); g.strokeStyle = 'rgba(40,20,6,0.6)'; g.lineWidth = 0.8; for (let k = 0; k < 3; k++) linha(g, x0 + 2 + k * 2, 0, x0 + 2.5 + k * 2, 128); }
   });
   const telaFaixas = tela(32, 32, g => {
     g.fillStyle = '#d8a828'; g.fillRect(0, 0, 32, 32);
@@ -923,6 +934,12 @@ window.Mundo3D = (() => {
       const hs = hA(x + f[0], y + f[1]); // altura do chão na frente da escada (o patamar lá no alto fica mais alto)
       const p = new T.Mesh(new T.PlaneGeometry(dupla ? 2 : 1, 2), matSubida); descartar.push(p.geometry);
       p.position.set(x + 0.5 + ox + f[0] * 0.51, hs + 1, y + 0.5 + oz + f[1] * 0.51); p.rotation.y = Math.atan2(f[0], f[1]); nivel.add(p);
+      const larg = dupla ? 2 : 1, ang = Math.atan2(f[0], f[1]);
+      const moldura = new T.Group(); moldura.position.set(x + 0.5 + ox + f[0] * 0.55, hs, y + 0.5 + oz + f[1] * 0.55); moldura.rotation.y = ang;
+      for (const sx of [-larg / 2 - 0.06, larg / 2 + 0.06]) peca(caixa(0.14, 2.2, 0.14), matMadeira, sx, 1.1, 0, moldura);   // batentes
+      peca(caixa(larg + 0.4, 0.18, 0.18), matMadeira, 0, 2.15, 0, moldura);                                                  // viga de cima
+      peca(caixa(larg + 0.1, 0.06, 0.2), matMadeira, 0, 0.03, 0.02, moldura);                                                // soleira
+      nivel.add(moldura);
       const b = brilho(0xfff4d8, 1.6, 0.5); b.position.set(x + 0.5 + ox + f[0] * 0.7, hs + 1.4, y + 0.5 + oz + f[1] * 0.7); nivel.add(b);
       luzesExtra.push({ h: hs + 0.4, x: x + 0.5 + ox + f[0] * 1.0, z: y + 0.5 + oz + f[1] * 1.0, cor: 0xfff0d0, fase: 0 });
     }
