@@ -8,7 +8,7 @@ Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3
 - Segredo: numa casa perto do portão, uma charada na parede ensina a ordem das pedras do chão; na ordem certa abre um alçapão para a Cidade Subterrânea (galeria de estátuas de faraó, cidade na caverna com cristais e um tesouro de ouro). A escada de lá volta para a cidade de cima, do jeito que você deixou.
 - Níveis: derrotar monstros dá XP; a cada nível você escolhe um poder (força, vida ou uma habilidade especial: pernas rápidas, pulo duplo, escudo, mãos ligeiras, ímã de tesouros ou cura sozinha).
 - A pirâmide da cidade tem uma escadaria na frente que leva ao templo no topo, onde fica a entrada.
-- Gráficos realistas (sombras do sol, relevo, imagem nítida) ou leves, escolhidos no menu de pausa.
+- Gráficos realistas (sombras do sol, relevo, imagem nítida) ou leves, e imagem antiga (como filme velho: sépia, granulado e riscos) ou normal, escolhidos no menu de pausa.
 - Dá para pular (Espaço ou botão ⤴️). A pirâmide é alta por dentro: você entra embaixo e sobe uma escadaria.
 - Armadilhas (espinhos e placas que disparam dardos). Os monstros novos saem de sarcófagos que aparecem no cenário.
 - Grama nas ruas, portas de madeira que abrem na dobradiça, baús com prêmios e a noite chegando na cidade (com lanterna 🔦, tecla F).

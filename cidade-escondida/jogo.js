@@ -1093,6 +1093,39 @@
   const textoGraf = () => { btnGraf.textContent = 'Gráficos: ' + (M.qualidade() === 'realista' ? 'Realista' : 'Leve'); };
   textoGraf();
   clique('btn-graficos', () => { M.trocarQualidade(); textoGraf(); });
+
+  // Imagem antiga: tom sépia, granulado de filme, riscos e bordas escuras
+  let imagemAntiga = true;
+  try { imagemAntiga = localStorage.getItem('cidade-imagem') !== 'normal'; } catch (e) { imagemAntiga = true; }
+  const btnImagem = document.getElementById('btn-imagem');
+  function aplicarImagem() {
+    document.body.classList.toggle('antigo', imagemAntiga);
+    btnImagem.textContent = 'Imagem: ' + (imagemAntiga ? 'Antiga' : 'Normal');
+  }
+  aplicarImagem();
+  clique('btn-imagem', () => {
+    imagemAntiga = !imagemAntiga;
+    try { localStorage.setItem('cidade-imagem', imagemAntiga ? 'antiga' : 'normal'); } catch (e) { /* sem memória no navegador: vale só agora */ }
+    aplicarImagem();
+  });
+  const filme = document.getElementById('filme'), fctx = filme.getContext('2d');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tempoFilme = 0, riscos = [];
+  function desenharFilme(dt) {
+    if (!imagemAntiga) return;
+    tempoFilme -= dt;
+    if (tempoFilme > 0) return;
+    tempoFilme = quieto ? 9999 : 0.07;
+    const w = filme.width, h = filme.height, d = fctx.createImageData(w, h);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    fctx.putImageData(d, 0, 0);
+    // riscos verticais que aparecem e somem
+    if (Math.random() < 0.12) riscos.push({ x: Math.random() * w, vida: 2 + Math.random() * 6 });
+    riscos = riscos.filter(r => r.vida-- > 0);
+    for (const r of riscos) { fctx.fillStyle = Math.random() < 0.5 ? '#000' : '#fff'; fctx.fillRect(r.x + (Math.random() - 0.5), 0, 0.6, h); }
+    // pontinhos de poeira
+    for (let i = 0; i < 3; i++) if (Math.random() < 0.3) { fctx.fillStyle = '#000'; fctx.beginPath(); fctx.arc(Math.random() * w, Math.random() * h, 0.4 + Math.random() * 1.2, 0, 7); fctx.fill(); }
+  }
   clique('btn-som', () => {
     somLigado = !somLigado;
     document.getElementById('btn-som').textContent = 'Som: ' + (somLigado ? 'ligado' : 'desligado');
@@ -1113,6 +1146,7 @@
     else if (estado === 'inicio') J.a += dt * 0.15;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz' || estado === 'nivel';
     M.desenhar({ vistaAerea: estado === 'inicio' || estado === 'como', hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
+    desenharFilme(Math.min(0.1, (agora - (quadro.antes || agora)) / 1000)); quadro.antes = agora;
     if (estado === 'jogando' && subidasPendentes > 0) abrirSubirNivel();
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
     document.getElementById('dano').style.opacity = Math.min(0.9, J.dor * 2.2);
