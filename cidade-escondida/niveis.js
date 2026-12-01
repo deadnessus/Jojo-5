@@ -300,7 +300,7 @@ const NIVEIS = [
 // Lugar secreto: a cidade embaixo da terra (abre pelo alçapão da casa da charada)
 const SUBTERRANEO = {
   nome: 'A Cidade Subterrânea',
-  objetivo: 'Uma cidade perdida embaixo da terra! Desça a escada, passe pela Galeria das Estátuas, explore a cidade e ache o tesouro no templo de ouro. A escada do outro lado volta para cima.',
+  objetivo: 'Uma cidade perdida embaixo da terra! A escada atrás de você volta para cima. Desça a escada, passe pela Galeria das Estátuas, explore a cidade e ache o tesouro no templo de ouro. A escada do outro lado volta para cima.',
   secreto: true,
   ceu: false,
   caverna: true,
@@ -330,7 +330,7 @@ const SUBTERRANEO = {
   armas: ['cajado'],
   artefatos: [],
   mapa: [
-    'MMMMMMMMMMMMMMMMMMMMTTTTTTMMMMMMMMMMMMMMMMMMMM',
+    'MMMMMMMMMMMMMMMMMMMMTTUUTTMMMMMMMMMMMMMMMMMMMM',
     'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',
     'MMMMMMMMMMMMMMMMMMMMT.@..TMMMMMMMMMMMMMMMMMMMM',
     'MMMMMMMMMMMMMMMMMMMMT....TMMMMMMMMMMMMMMMMMMMM',

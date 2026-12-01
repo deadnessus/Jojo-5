@@ -915,10 +915,16 @@ window.Mundo3D = (() => {
     // escada que sobe de volta (luz lá em cima)
     for (const [x, y] of saidas) {
       const f = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([dx, dy]) => mapa[y + dy] && mapa[y + dy][x + dx] === 0) || [0, -1];
-      const p = new T.Mesh(new T.PlaneGeometry(1, 2), matSubida); descartar.push(p.geometry);
-      p.position.set(x + 0.5 + f[0] * 0.51, 1, y + 0.5 + f[1] * 0.51); p.rotation.y = Math.atan2(f[0], f[1]); nivel.add(p);
-      const b = brilho(0xfff4d8, 1.6, 0.5); b.position.set(x + 0.5 + f[0] * 0.7, 1.4, y + 0.5 + f[1] * 0.7); nivel.add(b);
-      luzPortal.color.setHex(0xfff0d0); luzPortal.position.set(x + 0.5 + f[0] * 1.2, 1.6, y + 0.5 + f[1] * 1.2);
+      // duas casas de escada lado a lado viram uma escada larga só
+      const eSaida = (a, c) => saidas.some(([sx, sy]) => sx === a && sy === c);
+      if ((f[1] !== 0 && eSaida(x - 1, y)) || (f[0] !== 0 && eSaida(x, y - 1))) continue;
+      const dupla = f[1] !== 0 ? eSaida(x + 1, y) : eSaida(x, y + 1);
+      const ox = dupla && f[1] !== 0 ? 0.5 : 0, oz = dupla && f[0] !== 0 ? 0.5 : 0;
+      const hs = hA(x + f[0], y + f[1]); // altura do chão na frente da escada (o patamar lá no alto fica mais alto)
+      const p = new T.Mesh(new T.PlaneGeometry(dupla ? 2 : 1, 2), matSubida); descartar.push(p.geometry);
+      p.position.set(x + 0.5 + ox + f[0] * 0.51, hs + 1, y + 0.5 + oz + f[1] * 0.51); p.rotation.y = Math.atan2(f[0], f[1]); nivel.add(p);
+      const b = brilho(0xfff4d8, 1.6, 0.5); b.position.set(x + 0.5 + ox + f[0] * 0.7, hs + 1.4, y + 0.5 + oz + f[1] * 0.7); nivel.add(b);
+      luzesExtra.push({ h: hs + 0.4, x: x + 0.5 + ox + f[0] * 1.0, z: y + 0.5 + oz + f[1] * 1.0, cor: 0xfff0d0, fase: 0 });
     }
     if (pir) {
       const w = pir.x1 - pir.x0 + 1, h = pir.y1 - pir.y0 + 1;
