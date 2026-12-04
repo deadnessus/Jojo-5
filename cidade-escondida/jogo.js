@@ -1104,8 +1104,9 @@
   clique('btn-graficos', () => { M.trocarQualidade(); textoGraf(); });
 
   // Imagem antiga: tom sépia, granulado de filme, riscos e bordas escuras
-  let imagemAntiga = true;
-  try { imagemAntiga = localStorage.getItem('cidade-imagem') !== 'normal'; } catch (e) { imagemAntiga = true; }
+  // começa colorida; a imagem antiga é só uma opção no menu de pausa
+  let imagemAntiga = false;
+  try { imagemAntiga = localStorage.getItem('cidade-imagem-v2') === 'antiga'; } catch (e) { imagemAntiga = false; }
   const btnImagem = document.getElementById('btn-imagem');
   function aplicarImagem() {
     document.body.classList.toggle('antigo', imagemAntiga);
@@ -1114,7 +1115,7 @@
   aplicarImagem();
   clique('btn-imagem', () => {
     imagemAntiga = !imagemAntiga;
-    try { localStorage.setItem('cidade-imagem', imagemAntiga ? 'antiga' : 'normal'); } catch (e) { /* sem memória no navegador: vale só agora */ }
+    try { localStorage.setItem('cidade-imagem-v2', imagemAntiga ? 'antiga' : 'normal'); } catch (e) { /* sem memória no navegador: vale só agora */ }
     aplicarImagem();
   });
   const filme = document.getElementById('filme'), fctx = filme.getContext('2d');
