@@ -13,6 +13,23 @@ html, body {
 }
 .escondido { display: none !important; }
 
+/* Vídeo de abertura */
+#tela-video { position: absolute; inset: 0; }
+#video { position: absolute; inset: 0; width: 100%; height: 100%; }
+#video-legenda {
+  position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(820px, calc(100% - 32px)); margin: 0; padding: 10px 16px; text-align: center;
+  font-size: clamp(17px, 3vw, 24px); font-weight: bold; color: #fff3d0; text-shadow: 2px 2px 0 #000;
+  background: rgba(10, 6, 2, 0.62); border-radius: 8px;
+}
+#video-legenda:empty { display: none; }
+#btn-pular-video {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  font: inherit; font-size: 18px; font-weight: bold; padding: 8px 16px; cursor: pointer;
+  color: #2a1606; background: linear-gradient(#ffd36a, #c58a22); border: 3px solid #5a3208; border-radius: 8px;
+}
+body.antigo #video { filter: sepia(0.72) saturate(0.75) contrast(1.12) brightness(0.97); }
+
 /* Imagem antiga (como filme velho) */
 #filme, #vinheta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
 body.antigo #filme, body.antigo #vinheta { display: block; }

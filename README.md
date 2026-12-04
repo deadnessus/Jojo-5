@@ -4,6 +4,7 @@
 
 Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3D dos anos 90 (como o Quake): tochas que iluminam as paredes, monstros com corpo em 3D que desmontam quando são derrotados, e dá para olhar para cima e para baixo. Você explora uma cidade perdida no deserto e o templo dela, pega artefatos antigos e armas (espada, pistola, arco e Cajado do Sol) e enfrenta esqueletos, múmias e o Faraó Múmia.
 
+- Vídeo de abertura (dá para pular): você é demitido, fica sem dinheiro, decide procurar artefatos para vender, acha um avião velho, voa sobre a selva e o avião cai na frente da cidade (os destroços ficam na clareira).
 - 3 fases: A Cidade Escondida (você começa na selva e entra por um portão que se fecha sozinho atrás de você; é uma cidade de verdade perdida no meio da selva: avenida reta, praça central, quarteirões com casas de tamanhos diferentes, ruínas desmoronadas e montes de pedra para subir pulando, árvores, pirâmides de musgo saindo da floresta e a pirâmide principal no fim), Dentro da Pirâmide (desafios: corredor de espinhos, corredor de dardos, labirinto escuro, alavancas na ordem do mural e perguntas difíceis) e A Câmara do Faraó.
 - Segredo: numa casa perto do portão, uma charada na parede ensina a ordem das pedras do chão; na ordem certa abre um alçapão para a Cidade Subterrânea (galeria de estátuas de faraó, cidade na caverna com cristais e um tesouro de ouro). A escada de lá volta para a cidade de cima, do jeito que você deixou.
 - Níveis: derrotar monstros dá XP; a cada nível você escolhe um poder (força, vida ou uma habilidade especial: pernas rápidas, pulo duplo, escudo, mãos ligeiras, ímã de tesouros ou cura sozinha).
@@ -16,7 +17,7 @@ Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3
 - Pedras das Perguntas (quiz) na cidade e no templo: acertar abre passagens secretas e dá prêmios; errar acorda os guardiões. As perguntas ficam em `cidade-escondida/perguntas.js`.
 - Funciona no computador (teclado e mouse) e no celular (controles de toque).
 - Todas as imagens, modelos 3D e sons são feitos pelo próprio código. A única biblioteca é o Three.js (3D), guardada em `cidade-escondida/vendor/` (licença MIT).
-- Arquivos: `jogo.js` (regras, controles, perguntas e sons), `mundo3d.js` (desenho 3D), `niveis.js` (mapas das fases), `perguntas.js` (perguntas).
+- Arquivos: `jogo.js` (regras, controles, perguntas e sons), `mundo3d.js` (desenho 3D), `abertura.js` (vídeo de abertura), `niveis.js` (mapas das fases), `perguntas.js` (perguntas).
 - Para jogar no computador: abra `cidade-escondida/index.html` no navegador.
 
 ## Histórico

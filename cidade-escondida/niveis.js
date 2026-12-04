@@ -20,7 +20,7 @@
 const NIVEIS = [
   {
     nome: 'A Cidade Escondida',
-    objetivo: 'Entre pelo portão da cidade perdida. Siga a avenida, explore as casas e as ruínas. Ache os 3 artefatos, abra o portão do pátio e suba a escadaria até o templo no topo da pirâmide.',
+    objetivo: 'Seu avião caiu na selva! Entre pelo portão da cidade perdida. Siga a avenida, explore as casas e as ruínas. Ache os 3 artefatos, abra o portão do pátio e suba a escadaria até o templo no topo da pirâmide.',
     ceu: true,
     chao: 'grama',
     escurece: 9,
@@ -30,6 +30,7 @@ const NIVEIS = [
     monstroDoSarcofago: 's',
     // a escadaria na frente da pirâmide: 12 degraus do chão (linha 16) até o topo (linha 10)
     escada: { x0: 33, x1: 37, zTopo: 10, zBase: 16, altura: 5, degraus: 12 },
+    destrocos: [37.8, 58.6],   // onde o seu avião caiu (no vídeo de abertura)
     // partes desmoronadas: muros quebrados e montes de pedra (dá para subir pulando)
     degraus: [
       [29, 6, 40, 9, 5],   // topo da pirâmide

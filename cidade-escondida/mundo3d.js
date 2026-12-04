@@ -637,6 +637,80 @@ window.Mundo3D = (() => {
   ceu.renderOrder = -1;
   cena.add(ceu);
 
+  // ------------------------------------------------------------------ O avião (vídeo de abertura e destroços)
+  const matAviao = new T.MeshLambertMaterial({ color: 0xb02a20 }), matAsa = new T.MeshLambertMaterial({ color: 0xe8d8a0 });
+  const matMotor = new T.MeshLambertMaterial({ color: 0x55565e }), matPneu = new T.MeshLambertMaterial({ color: 0x1a1a1a });
+  function criarAviao(quebrado) {
+    const g = new T.Group(); g.rotation.order = 'YXZ';
+    peca(caixa(0.5, 0.5, 2.6), matAviao, 0, 0, 0, g);                           // corpo
+    peca(caixa(0.52, 0.06, 2.62), matAsa, 0, 0.12, 0, g);                       // faixa
+    const nariz = peca(tubo(0.28, 0.25, 0.3, 10), matMotor, 0, 0, 1.4, g); nariz.rotation.x = Math.PI / 2;
+    const helice = new T.Group(); helice.position.set(0, 0, 1.58); g.add(helice);
+    peca(caixa(0.09, 1.5, 0.04), MADEIRA, 0, 0, 0, helice);
+    if (quebrado) helice.rotation.set(0.4, 0.2, 0.9);
+    peca(caixa(3.6, 0.06, 0.7), matAsa, 0, 0.6, 0.45, g);                       // asa de cima
+    if (!quebrado) peca(caixa(3.6, 0.06, 0.7), matAsa, 0, -0.25, 0.45, g);      // asa de baixo
+    for (const x of [-1.3, 1.3]) for (const z of [0.2, 0.7]) peca(caixa(0.04, 0.85, 0.04), MADEIRA, x, 0.17, z, g);
+    peca(caixa(1.3, 0.05, 0.45), matAsa, 0, 0.05, -1.15, g);                    // cauda
+    peca(caixa(0.05, 0.55, 0.45), matAviao, 0, 0.32, -1.15, g);
+    peca(caixa(0.42, 0.18, 0.5), PRETO, 0, 0.3, 0.05, g);                       // cabine
+    for (const x of [-0.35, 0.35]) { const r = peca(tubo(0.13, 0.13, 0.08, 10), matPneu, x, -0.55, 0.7, g); r.rotation.z = Math.PI / 2; }
+    g.userData.helice = helice;
+    return g;
+  }
+  const aviaoVideo = criarAviao(false); aviaoVideo.visible = false; cena.add(aviaoVideo);
+  let fumacas = [], tempoFumaca = 0, emissores = [];
+  function soltarFumaca(x, y, z, escura) {
+    if (fumacas.length > 70) return;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: texBrilho, color: escura ? 0x302a26 : 0x8a8682, transparent: true, opacity: 0.55, depthWrite: false }));
+    sp.position.set(x, y, z); sp.scale.setScalar(0.3); cena.add(sp);
+    fumacas.push({ sp, t: 0, vx: (Math.random() - 0.5) * 0.3, vz: (Math.random() - 0.5) * 0.3 });
+  }
+  function atualizarFumaca(dt) {
+    for (let i = fumacas.length - 1; i >= 0; i--) {
+      const f = fumacas[i]; f.t += dt;
+      f.sp.position.y += dt * 0.7; f.sp.position.x += f.vx * dt; f.sp.position.z += f.vz * dt;
+      f.sp.scale.setScalar(0.3 + f.t * 0.9); f.sp.material.opacity = Math.max(0, 0.55 - f.t * 0.2);
+      if (f.t > 2.8) { cena.remove(f.sp); f.sp.material.dispose(); fumacas.splice(i, 1); }
+    }
+    tempoFumaca -= dt;
+    if (tempoFumaca <= 0) { tempoFumaca = 0.16; for (const e of emissores) soltarFumaca(e.x + (Math.random() - 0.5) * 0.3, e.y, e.z + (Math.random() - 0.5) * 0.3, true); }
+  }
+  // o caminho do avião no vídeo (tempo em segundos desde o começo do voo)
+  const vec = (x, y, z) => new T.Vector3(x, y, z);
+  function posVoo(t, dest) {
+    const P0 = vec(62, 15, 80), P1 = vec(45, 12, 70), P2 = vec(40.5, 8.5, 64.5), P3 = vec(dest[0], 0.6, dest[1]);
+    if (t < 6.5) return P0.clone().lerp(P1, t / 6.5);
+    if (t < 9) { const p = P1.clone().lerp(P2, (t - 6.5) / 2.5); p.x += Math.sin(t * 7) * 0.35; p.y += Math.sin(t * 11) * 0.18; return p; }
+    const k = Math.min(1, (t - 9) / 2.3); return P2.clone().lerp(P3, k * k);
+  }
+  let camQueda = null, farNormal = true;
+  function cameraVideo(t, dt, seg) {
+    const dest = destrocosPos || [37.8, 58.6];
+    const p = posVoo(t, dest), d = posVoo(t + 0.05, dest).sub(p);
+    if (d.lengthSq() < 1e-6) d.set(0, 0, -1);
+    const dn = d.clone().normalize();
+    aviaoVideo.visible = true;
+    aviaoVideo.position.copy(p);
+    aviaoVideo.rotation.y = Math.atan2(dn.x, dn.z);
+    aviaoVideo.rotation.x = -Math.atan2(dn.y, Math.hypot(dn.x, dn.z));
+    aviaoVideo.rotation.z = t < 6.5 ? Math.sin(t * 0.8) * 0.15 : t < 9 ? Math.sin(t * 9) * 0.35 : (t - 9) * 5;
+    const h = aviaoVideo.userData.helice;
+    h.rotation.z += dt * (t < 6.5 ? 60 : t < 9 ? (Math.sin(t * 13) > 0 ? 40 : 4) : 3);
+    if (t > 6.5) { tempoVideoFumaca = (tempoVideoFumaca || 0) - dt; if (tempoVideoFumaca <= 0) { tempoVideoFumaca = 0.05; soltarFumaca(p.x - dn.x * 0.3, p.y + 0.3, p.z - dn.z * 0.3, true); } }
+    const treme = t < 6.5 ? 0 : t < 9 ? 0.05 : 0.14;
+    if (t < 9) {
+      camQueda = null;
+      cam.position.copy(p).addScaledVector(dn, -6); cam.position.y = p.y + 2.2;
+      cam.lookAt(p.x + dn.x * 4, p.y + dn.y * 4, p.z + dn.z * 4);
+    } else {
+      if (!camQueda) camQueda = cam.position.clone().add(vec(0, 1.5, 0));
+      cam.position.copy(camQueda); cam.lookAt(p);
+    }
+    cam.position.x += (Math.random() - 0.5) * treme; cam.position.y += (Math.random() - 0.5) * treme;
+  }
+  let tempoVideoFumaca = 0, destrocosPos = null;
+
   // ------------------------------------------------------------------ Montar a fase
   let fogosBraseiro = [];
   let espinhosMalha = null, chamas = null, tempoLonge = 0, luzesExtra = [], glifoMods = [], alcapaoMod = null;
@@ -651,6 +725,8 @@ window.Mundo3D = (() => {
     altGrid = alturas || []; PAREDE = def.alturaParede || ALTURA;
     if (nivel) { cena.remove(nivel); for (const d of descartar) d.dispose(); }
     for (const d of detritos) cena.remove(d.m);
+    for (const f of fumacas) { cena.remove(f.sp); f.sp.material.dispose(); }
+    fumacas = []; emissores = []; destrocosPos = def.destrocos || null;
     nivel = new T.Group(); cena.add(nivel);
     luzesExtra = []; glifoMods = []; alcapaoMod = null; fogosBraseiro = [];
     descartar = []; blocos = {}; animandoBlocos = []; tochas = []; detritos = []; portais = [];
@@ -1067,6 +1143,14 @@ window.Mundo3D = (() => {
     } else chamas = null;
     for (const l of luzesExtra) tochas.push(l);
 
+    // destroços do avião que caiu (soltando fumaça)
+    if (def.destrocos) {
+      const [dx, dz] = def.destrocos, av = criarAviao(true);
+      av.position.set(dx, 0.3, dz); av.rotation.set(0.28, 2.4, 0.38); nivel.add(av);
+      const asa = new T.Mesh(caixa(1.7, 0.06, 0.7), matAsa); asa.position.set(dx + 1.6, 0.05, dz + 0.8); asa.rotation.set(0.1, 0.7, 0.15); nivel.add(asa);
+      const fogo = brilho(0xff7020, 0.7, 0.6); fogo.position.set(dx - 0.3, 0.6, dz - 0.6); nivel.add(fogo);
+      emissores.push({ x: dx - 0.3, y: 0.8, z: dz - 0.6 });
+    }
     for (const b of ents.baus) {
       const g = new T.Group(); g.position.set(b.x, hA(b.x, b.y), b.y);
       // vira a frente do baú para um lado livre
@@ -1261,6 +1345,8 @@ window.Mundo3D = (() => {
       cam.position.set(cx + Math.cos(a) * 22, 11, cz + Math.sin(a) * 22);
       cam.lookAt(cx, 2, cz);
     }
+    if (s.video !== null && s.video !== undefined) cameraVideo(s.video, dt, seg);
+    else { aviaoVideo.visible = false; camQueda = null; }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, cam.position.y + 0.1, J.y);
     { const sx = Math.round(cam.position.x), sz = Math.round(cam.position.z); sol.target.position.set(sx, 0, sz); sol.position.set(sx - 12, 18, sz + 7); }
@@ -1274,9 +1360,14 @@ window.Mundo3D = (() => {
       hemis.intensity = base.hemis * kH * (1 - n * 0.9); sol.intensity = base.sol * kS * (1 - n);
       cena.fog.color.copy(base.nevoa).lerp(auxCor.setRGB(0.03, 0.035, 0.07), n);
       cena.fog.far = base.longe - (base.longe - 15) * n;
+      if (s.video !== null && s.video !== undefined) cena.fog.far = 80; // no voo dá para ver longe
       ceu.material.color.setRGB(1 - n * 0.8, 1 - n * 0.78, 1 - n * 0.6);
       lua.material.opacity = n * 0.35; luaDisco.material.opacity = n;
       lua.position.set(cam.position.x + 20, cam.position.y + 22, cam.position.z - 30); luaDisco.position.copy(lua.position);
+    }
+    {
+      const querFar = s.video !== null && s.video !== undefined ? 160 : 70;
+      if (cam.far !== querFar) { cam.far = querFar; cam.updateProjectionMatrix(); }
     }
     // lanterna presa na câmera
     cam.getWorldDirection(auxV);
@@ -1437,6 +1528,7 @@ window.Mundo3D = (() => {
       for (const q of pedras) if (q.modelo) { ve(q.modelo, q.x, q.y); if (q.brilho && !q.usada) q.brilho.visible = q.modelo.visible; }
     }
 
+    atualizarFumaca(dt);
     ren.info.reset();
     ren.clear();
     ren.render(cena, cam);

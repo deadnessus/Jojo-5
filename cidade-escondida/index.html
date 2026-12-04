@@ -56,7 +56,7 @@
   <section id="tela-inicio" class="painel">
     <div class="cartao">
       <h1>A Cidade<br>Escondida</h1>
-      <p class="sub">Uma cidade perdida no deserto guarda um templo cheio de tesouros… e de esqueletos e múmias!</p>
+      <p class="sub">Uma cidade perdida no meio da selva guarda uma pirâmide cheia de tesouros… e de esqueletos e múmias!</p>
       <button id="btn-jogar" class="grande" type="button">Jogar</button>
       <button id="btn-como-jogar" type="button">Como jogar</button>
       <p id="dica-girar" class="dica">Dica: deite o celular para ver melhor.</p>
@@ -93,6 +93,12 @@
       <p>Pegue <b>armas</b>: pistola, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
       <button id="btn-voltar-inicio" type="button">Voltar</button>
     </div>
+  </section>
+
+  <section id="tela-video" class="escondido">
+    <canvas id="video" class="escondido"></canvas>
+    <p id="video-legenda"></p>
+    <button id="btn-pular-video" type="button">Pular ⏭</button>
   </section>
 
   <section id="tela-fase" class="painel escondido">
@@ -164,6 +170,7 @@
 <script src="niveis.js"></script>
 <script src="perguntas.js"></script>
 <script src="mundo3d.js"></script>
+<script src="abertura.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

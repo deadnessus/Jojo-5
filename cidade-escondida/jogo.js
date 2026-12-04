@@ -281,6 +281,7 @@
     if (!livre(x, y, 0.25) || !degrauOk(x, y, 0.25, J.z)) return false;
     for (const q of pedrasQuiz) if (Math.hypot(q.x - x, q.y - y) < 0.5) return false;
     for (const b of baus) if (Math.hypot(b.x - x, b.y - y) < 0.55) return false;
+    if (def.destrocos && Math.hypot(def.destrocos[0] - x, def.destrocos[1] - y) < 1.1) return false; // o avião que caiu
     for (const z of sarcofagos) if (Math.hypot(z.x - x, z.y - y) < 0.55) return false;
     for (const l of alavancas) if (Math.hypot(l.x - x, l.y - y) < 0.45) return false;
     return true;
@@ -311,6 +312,7 @@
       if (e.code === 'KeyF' || e.code === 'KeyL') alternarLanterna();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
+    else if (estado === 'video') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { Abertura.pular(); e.preventDefault(); } }
     else if (estado === 'nivel') {
       if (e.code === 'Digit1' || e.code === 'Numpad1') escolherPoder('forca');
       if (e.code === 'Digit2' || e.code === 'Numpad2') escolherPoder('vida');
@@ -1026,7 +1028,7 @@
   document.getElementById('btn-poder-habilidade').addEventListener('click', () => escolherPoder('especial'));
 
   // ------------------------------------------------------------------ Telas
-  const paineis = ['tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-nivel', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
+  const paineis = ['tela-video', 'tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-nivel', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
   function mostrar(id) { for (const p of paineis) document.getElementById(p).classList.toggle('escondido', p !== id); }
   function atualizarVisibilidade() {
     const jogando = estado === 'jogando';
@@ -1051,7 +1053,14 @@
     document.getElementById('fase-objetivo').textContent = def.objetivo;
     mudarEstado('fase', 'tela-fase');
   }
-  function novoJogo() { inventarioInicial(); carregarNivel(0); guardarInventario(); telaFase(); }
+  function novoJogo() {
+    inventarioInicial(); carregarNivel(0); guardarInventario();
+    // primeiro o vídeo da história; quando acaba (ou ao apertar Pular), começa a fase
+    mudarEstado('video', 'tela-video');
+    Abertura.iniciar(() => { if (estado === 'video') telaFase(); }, () => (ac && somLigado ? { ac, saida } : null));
+  }
+  let tempoVideo3D = null;
+  document.getElementById('btn-pular-video').addEventListener('click', () => Abertura.pular());
   function proximoNivel() {
     sons.portal();
     if (nivelAtual + 1 >= NIVEIS.length) { vencer(); return; }
@@ -1144,8 +1153,9 @@
     const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (estado === 'jogando') atualizar(dt);
     else if (estado === 'inicio') J.a += dt * 0.15;
+    tempoVideo3D = estado === 'video' ? Abertura.atualizar(dt, { tom, chiado, tesouro: sons.tesouro }) : null;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz' || estado === 'nivel';
-    M.desenhar({ vistaAerea: estado === 'inicio' || estado === 'como', hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' ? dt : 0, tempo: agora, jogando });
+    M.desenhar({ video: tempoVideo3D, vistaAerea: estado === 'inicio' || estado === 'como' || (estado === 'video' && tempoVideo3D === null), hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' || estado === 'video' ? dt : 0, tempo: agora, jogando });
     desenharFilme(Math.min(0.1, (agora - (quadro.antes || agora)) / 1000)); quadro.antes = agora;
     if (estado === 'jogando' && subidasPendentes > 0) abrirSubirNivel();
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
