@@ -75,6 +75,23 @@ body.antigo #tela { filter: sepia(0.72) saturate(0.75) contrast(1.12) brightness
 .barra { width: 110px; height: 12px; background: #3a1010; border: 1px solid #000; }
 #barra-vida { height: 100%; width: 100%; background: linear-gradient(#ff6a4a, #b3200f); transition: width .15s; }
 #municao { color: #9fe4ff; }
+#dinheiro { color: #9ff080; }
+#btn-procurar {
+  position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3;
+  font: inherit; font-size: 20px; font-weight: bold; padding: 10px 20px; cursor: pointer;
+  color: #2a1606; background: linear-gradient(#ffe070, #e0a820); border: 3px solid #5a3208; border-radius: 10px;
+  box-shadow: 0 4px 0 #5a3208; animation: pulsa 1.2s ease-in-out infinite;
+}
+#btn-procurar small { font-size: 13px; opacity: 0.75; }
+@keyframes pulsa { 50% { transform: translateX(-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #btn-procurar { animation: none; } }
+#procura {
+  position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); pointer-events: none;
+  background: rgba(30,18,8,0.8); border: 2px solid #8a6a2c; border-radius: 8px; padding: 8px 14px;
+  font-weight: bold; color: #ffe9a8; text-align: center; text-shadow: 2px 2px 0 #000;
+}
+#procura .barra { width: 200px; margin-top: 6px; background: #2a1a08; }
+#barra-procura { height: 100%; width: 0; background: linear-gradient(#ffe070, #e0a820); }
 #vida-num { font-size: 13px; color: #ffd6c8; min-width: 52px; }
 .barra-xp { width: 80px; height: 8px; background: #1a2440; }
 #barra-xp { height: 100%; width: 0; background: linear-gradient(#a8f0ff, #3a90e0); transition: width .3s; }

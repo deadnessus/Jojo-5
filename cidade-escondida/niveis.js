@@ -31,6 +31,14 @@ const NIVEIS = [
     // a escadaria na frente da pirâmide: 12 degraus do chão (linha 16) até o topo (linha 10)
     escada: { x0: 33, x1: 37, zTopo: 10, zBase: 16, altura: 5, degraus: 12 },
     destrocos: [37.8, 58.6],   // onde o seu avião caiu (no vídeo de abertura)
+    // lugares onde dá para procurar (5 segundos) e achar uma caixa amarela com dinheiro
+    procurar: [
+      { x: 36.2, y: 59.8, dinheiro: 40, nome: 'nos destroços do avião' },
+      { x: 4.5, y: 27.5, dinheiro: 15, nome: 'nas ruínas' },
+      { x: 47.5, y: 31.5, dinheiro: 25, nome: 'nas ruínas' },
+      { x: 9.5, y: 41.5, dinheiro: 20, nome: 'nas ruínas' },
+      { x: 19.5, y: 52.5, dinheiro: 30, nome: 'nas ruínas' },
+    ],
     // partes desmoronadas: muros quebrados e montes de pedra (dá para subir pulando)
     degraus: [
       [29, 6, 40, 9, 5],   // topo da pirâmide

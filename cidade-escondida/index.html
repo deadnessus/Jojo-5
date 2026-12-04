@@ -31,6 +31,7 @@
     </div>
     <div class="hud-bloco" id="hud-artefatos">
       <span id="artefatos">🏺 0/3</span>
+      <span id="dinheiro">💰 $0</span>
       <span id="chave" class="escondido">🗝️</span>
     </div>
   </div>
@@ -38,6 +39,8 @@
   <canvas id="mapa" width="160" height="160" class="escondido"></canvas>
   <div id="aviso"></div>
   <div id="xp-ganho"></div>
+  <button id="btn-procurar" type="button" class="escondido">🔍 Procurar <small>(R)</small></button>
+  <div id="procura" class="escondido"><span id="procura-texto">Procurando...</span><div class="barra"><div id="barra-procura"></div></div></div>
 
   <div id="toque" class="escondido">
     <div id="joy-base"><div id="joy-pino"></div></div>
@@ -89,6 +92,7 @@
       <p>Cuidado com as <b>armadilhas</b>: espinhos saem do chão (passe quando descerem) e placas no chão disparam dardos das paredes. Os monstros saem dos <b>sarcófagos</b>. Na pirâmide, puxe as <b>alavancas</b> na ordem que o mural mostra.</p>
       <p>🤫 Dizem que uma casa perto do portão da cidade guarda um segredo... leia o que está escrito nas paredes!</p>
       <p>Derrote monstros para ganhar <b>XP</b> e <b>subir de nível</b>. A cada nível você escolhe um poder: mais força, mais vida ou uma habilidade especial.</p>
+      <p>Quando aparecer o botão <b>🔍 Procurar</b> (nos destroços do avião e em algumas ruínas), fique parado 5 segundos: você pode achar uma caixa amarela com dinheiro. Os artefatos também valem dinheiro!</p>
       <p>Abra os <b>baús</b> para ganhar balas, flechas e vida. Quando escurecer, ligue a <b>lanterna</b>.</p>
       <p>Pegue <b>armas</b>: pistola, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
       <button id="btn-voltar-inicio" type="button">Voltar</button>

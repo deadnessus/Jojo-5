@@ -546,10 +546,105 @@ window.Mundo3D = (() => {
     cristais: g => { const mat = new T.MeshLambertMaterial({ color: 0xffb020, emissive: 0x804000 }); for (const [x, s] of [[-0.07, 0.06], [0, 0.09], [0.07, 0.05]]) { const c = peca(forma('oct' + s, () => new T.OctahedronGeometry(s)), mat, x, 0, 0, g); c.scale.y = 1.8; } },
     chave: g => { const r = peca(forma('toro3', () => new T.TorusGeometry(0.06, 0.016, 6, 14)), OURO, -0.12, 0, 0, g); peca(caixa(0.2, 0.025, 0.025), OURO, 0.04, 0, 0, g); peca(caixa(0.02, 0.06, 0.025), OURO, 0.12, -0.03, 0, g); peca(caixa(0.02, 0.05, 0.025), OURO, 0.07, -0.025, 0, g); },
   };
+  // ------------------------------------------------------------------ Artefatos com cara de reais
+  // ouro polido, pedras (lápis-lazúli, turquesa, cornalina) e pedras preciosas brilhando
+  const OURO_R = new T.MeshPhongMaterial({ color: 0xd8a830, specular: 0xfff0b0, shininess: 90, emissive: 0x3a2400 });
+  const OURO_V = new T.MeshPhongMaterial({ color: 0xa07a28, specular: 0xb09050, shininess: 30, emissive: 0x1a1000 }); // ouro velho
+  const LAPIS = new T.MeshPhongMaterial({ color: 0x1c3a8a, specular: 0x6a8ad0, shininess: 70 });
+  const TURQ = new T.MeshPhongMaterial({ color: 0x2ab0a0, specular: 0xa0ffff, shininess: 60, emissive: 0x05201c });
+  const CORNAL = new T.MeshPhongMaterial({ color: 0xc0401c, specular: 0xffb080, shininess: 80 });
+  const RUBI = new T.MeshPhongMaterial({ color: 0xd01030, specular: 0xffffff, shininess: 140, emissive: 0x400008, flatShading: true });
+  const MARFIM = new T.MeshPhongMaterial({ color: 0xf2ead8, specular: 0xffffff, shininess: 60 });
+  const EBANO = new T.MeshPhongMaterial({ color: 0x141010, specular: 0x606060, shininess: 80 });
+  const PANO_V = new T.MeshPhongMaterial({ color: 0xb02020, shininess: 10 }), PANO_B = new T.MeshPhongMaterial({ color: 0xf0eadc, shininess: 20 });
+  const lathe = (pts, k, seg = 24) => forma(k, () => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), seg));
+  const mod = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  Object.assign(modelosItem, {
+    // Ídolo de Ouro: um faraó sentado no trono, com olhos de pedra preciosa
+    idolo: g => {
+      peca(caixa(0.24, 0.05, 0.2), OURO_V, 0, -0.2, 0, g);                         // base
+      peca(caixa(0.2, 0.16, 0.16), OURO_R, 0, -0.1, -0.01, g);                      // trono
+      peca(caixa(0.2, 0.2, 0.04), OURO_R, 0, 0.04, -0.08, g);                       // encosto
+      for (const x of [-0.045, 0.045]) { peca(caixa(0.05, 0.05, 0.12), OURO_R, x, 0.0, 0.05, g); peca(caixa(0.045, 0.12, 0.045), OURO_R, x, -0.08, 0.1, g); } // pernas
+      mod(g, new T.Mesh(lathe([[0, 0], [0.065, 0], [0.07, 0.04], [0.06, 0.1], [0.075, 0.13], [0, 0.14]], 'idoloCorpo', 12), OURO_R), 0, 0.02, 0);
+      for (const x of [-0.07, 0.07]) mod(g, new T.Mesh(caixa(0.025, 0.09, 0.025), OURO_R), x, 0.1, 0.03, 0.6, 0, 0);
+      peca(bola(0.045, 14), OURO_R, 0, 0.2, 0.005, g);                             // cabeça
+      const nemes = mod(g, new T.Mesh(lathe([[0, 0.07], [0.05, 0.06], [0.065, 0.01], [0.07, -0.06], [0, -0.06]], 'nemes', 16), LAPIS), 0, 0.2, -0.008);
+      nemes.scale.set(1, 1, 0.85);
+      peca(caixa(0.012, 0.045, 0.012), LAPIS, 0, 0.145, 0.035, g);                  // barba
+      for (const x of [-0.016, 0.016]) peca(bola(0.008, 8), RUBI, x, 0.208, 0.042, g);
+      peca(caixa(0.07, 0.008, 0.02), OURO_V, 0, 0.255, 0.035, g);                  // diadema
+    },
+    // Escaravelho Sagrado: besouro de turquesa com asas de ouro e pernas
+    escaravelho: g => {
+      const base = new T.Group(); base.rotation.x = -0.35; g.add(base);
+      const corpo = peca(bola(0.1, 20), TURQ, 0, 0, -0.01, base); corpo.scale.set(0.9, 0.45, 1.15);
+      peca(caixa(0.004, 0.05, 0.2), OURO_R, 0, 0.03, -0.03, base);                 // linha entre as asas
+      const pescoco = peca(bola(0.06, 16), TURQ, 0, 0.005, 0.1, base); pescoco.scale.set(1.1, 0.5, 0.7);
+      const cabeca = peca(bola(0.035, 12), LAPIS, 0, 0.0, 0.15, base); cabeca.scale.set(1.4, 0.5, 0.8);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 3; i++) { const p = peca(caixa(0.09, 0.012, 0.012), OURO_R, s * 0.1, -0.02, 0.06 - i * 0.06, base); p.rotation.y = s * (0.5 - i * 0.5); p.rotation.z = s * -0.3; }
+        const asa = peca(caixa(0.16, 0.008, 0.07), OURO_R, s * 0.13, 0.02, -0.04, base); asa.rotation.y = s * 0.35; // asas abertas de ouro
+      }
+      peca(tubo(0.03, 0.03, 0.012, 16), CORNAL, 0, 0.0, 0.2, base).rotation.x = Math.PI / 2;  // o disco do sol
+    },
+    // Amuleto de Rubi: colar de contas de ouro e lápis com um pingente de rubi
+    amuleto: g => {
+      for (let i = 0; i <= 18; i++) { const a = Math.PI * (0.1 + 0.8 * i / 18); peca(bola(0.016, 8), i % 3 ? OURO_R : LAPIS, Math.cos(a) * 0.15, 0.17 - Math.sin(a) * 0.15 + 0.05, 0, g); }
+      peca(tubo(0.07, 0.07, 0.018, 24), OURO_R, 0, -0.04, 0, g).rotation.x = Math.PI / 2;
+      peca(forma('anelAm', () => new T.TorusGeometry(0.07, 0.008, 6, 24)), OURO_V, 0, -0.04, 0.01, g);
+      const rubi = peca(forma('rubi', () => new T.OctahedronGeometry(0.045, 0)), RUBI, 0, -0.04, 0.025, g); rubi.scale.set(1, 1.2, 0.6);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; peca(bola(0.008, 6), LAPIS, Math.cos(a) * 0.058, -0.04 + Math.sin(a) * 0.058, 0.012, g); }
+    },
+    // Máscara Dourada: a máscara do faraó, com o toucado listrado azul e dourado
+    mascara: g => {
+      const rosto = mod(g, new T.Mesh(lathe([[0, 0.17], [0.07, 0.15], [0.095, 0.08], [0.1, 0], [0.09, -0.08], [0.06, -0.13], [0, -0.15]], 'rosto', 20), OURO_R), 0, 0, 0);
+      rosto.scale.set(1, 1, 0.75);
+      const listras = new T.Group(); g.add(listras);
+      for (let i = 0; i < 9; i++) { const y = 0.16 - i * 0.04; for (const s of [-1, 1]) { const b = peca(caixa(0.06, 0.022, 0.1), i % 2 ? LAPIS : OURO_R, s * (0.12 + i * 0.006), y, -0.02, listras); b.rotation.z = s * 0.15; } }
+      for (let i = 0; i < 6; i++) peca(caixa(0.2 - i * 0.005, 0.018, 0.12), i % 2 ? LAPIS : OURO_R, 0, 0.17 + i * 0.012, -0.04, g);
+      for (const x of [-0.035, 0.035]) { peca(caixa(0.045, 0.02, 0.01), MARFIM, x, 0.04, 0.075, g); peca(bola(0.009, 8), EBANO, x, 0.04, 0.081, g); peca(caixa(0.055, 0.008, 0.01), LAPIS, x, 0.07, 0.074, g); }
+      peca(caixa(0.022, 0.05, 0.02), OURO_R, 0, -0.005, 0.08, g);                  // nariz
+      peca(caixa(0.045, 0.01, 0.01), CORNAL, 0, -0.06, 0.07, g);                  // boca
+      peca(caixa(0.025, 0.08, 0.025), LAPIS, 0, -0.18, 0.04, g);                  // barba
+      for (let i = 0; i < 5; i++) peca(forma('gola' + i, () => new T.TorusGeometry(0.13 + i * 0.018, 0.009, 6, 24, Math.PI)), [LAPIS, OURO_R, CORNAL, OURO_R, TURQ][i], 0, -0.12, 0.0, g).rotation.set(Math.PI / 2, 0, Math.PI);
+      peca(caixa(0.03, 0.025, 0.02), OURO_R, 0, 0.17, 0.07, g);                  // cobra na testa
+    },
+    // Cetro do Rei: o cajado curvo do faraó, com faixas de ouro e lápis-lazúli
+    cetro: g => {
+      for (let i = 0; i < 12; i++) peca(tubo(0.018, 0.018, 0.04, 10), i % 2 ? LAPIS : OURO_R, 0, -0.22 + i * 0.04, 0, g);
+      const curva = peca(forma('curva', () => new T.TorusGeometry(0.06, 0.017, 8, 20, Math.PI * 1.25)), OURO_R, 0.06, 0.26, 0, g); curva.rotation.z = -0.25;
+      peca(bola(0.022, 10), OURO_R, 0, -0.25, 0, g);
+      peca(tubo(0.026, 0.026, 0.02, 10), OURO_V, 0, 0.0, 0, g);
+    },
+    // Olho de Hórus: pingente de ouro com o olho de pedras
+    olho: g => {
+      const placa = peca(caixa(0.3, 0.16, 0.02), OURO_V, 0, 0, -0.01, g); placa.scale.set(1, 1, 1);
+      const branco = peca(bola(0.07, 16), MARFIM, 0, 0.01, 0.0, g); branco.scale.set(1.6, 0.6, 0.25);
+      peca(bola(0.028, 12), LAPIS, 0, 0.012, 0.012, g);
+      const cont = peca(forma('contorno', () => new T.TorusGeometry(0.07, 0.008, 6, 24)), OURO_R, 0, 0.01, 0.01, g); cont.scale.set(1.6, 0.6, 1);
+      peca(caixa(0.2, 0.014, 0.015), LAPIS, 0.01, 0.065, 0.01, g);                // sobrancelha
+      peca(caixa(0.014, 0.07, 0.015), LAPIS, -0.035, -0.045, 0.01, g);            // lágrima
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * 0.45; peca(bola(0.01, 6), LAPIS, 0.06 + Math.cos(a) * 0.035, -0.055 + Math.sin(a) * 0.03, 0.01, g); } // espiral
+      peca(forma('argola', () => new T.TorusGeometry(0.02, 0.005, 6, 12)), OURO_R, 0, 0.1, -0.01, g);
+    },
+    // Coroa do Faraó: a coroa dupla (vermelha e branca) com a cobra de ouro na frente
+    coroa: g => {
+      mod(g, new T.Mesh(lathe([[0.13, 0], [0.13, 0.09], [0.12, 0.1], [0, 0.1]], 'coroaBase', 24), PANO_V), 0, -0.08, 0);
+      peca(caixa(0.07, 0.24, 0.05), PANO_V, 0, 0.06, -0.11, g);                  // a parte alta de trás
+      mod(g, new T.Mesh(lathe([[0.075, 0], [0.07, 0.08], [0.055, 0.16], [0.04, 0.2], [0, 0.22]], 'coroaBranca', 20), PANO_B), 0, 0.02, 0.0);
+      const fio = peca(forma('espiral', () => new T.TorusGeometry(0.03, 0.006, 6, 16, Math.PI * 1.5)), OURO_R, 0.02, 0.06, 0.12, g); fio.rotation.y = Math.PI / 2;
+      peca(forma('aro', () => new T.TorusGeometry(0.131, 0.01, 6, 32)), OURO_R, 0, -0.075, 0, g).rotation.x = Math.PI / 2;
+      const cobra = peca(caixa(0.025, 0.07, 0.02), OURO_R, 0, -0.03, 0.135, g); cobra.rotation.x = 0.2;
+      peca(bola(0.016, 8), OURO_R, 0, 0.01, 0.145, g);
+      peca(bola(0.006, 6), RUBI, 0, 0.012, 0.16, g);
+    },
+  });
   const ARTEFATOS = ['idolo', 'escaravelho', 'amuleto', 'mascara', 'cetro', 'olho', 'coroa'];
   function criarItem(it) {
     const g = new T.Group(), dentro = new T.Group(); g.add(dentro);
     modelosItem[it.nome](dentro);
+    if (ARTEFATOS.includes(it.nome)) dentro.scale.setScalar(1.5);
     if (ARTEFATOS.includes(it.nome)) { const b = brilho(0xffd070, 0.9, 0.55); g.add(b); }
     else if (it.tipo === 'arma' || it.tipo === 'chave') { const b = brilho(0xfff0c0, 0.7, 0.35); g.add(b); }
     return { g, dentro };
@@ -1360,6 +1455,11 @@ window.Mundo3D = (() => {
       g.add(sombra(0.6));
       nivel.add(g); l.modelo = { g, cabo, ang: -0.7 };
     }
+    caixasAm = []; brilhosProcura = [];
+    for (const p of ents.procuras || []) {
+      if (p.achou) { caixaAmarela(p); continue; }
+      const b = brilho(0xfff4a0, 0.35, 0.8); b.position.set(p.x, hA(p.x, p.y) + 0.5, p.y); nivel.add(b); p.brilho = b; brilhosProcura.push(b);
+    }
     for (const m of ents.monstros) addMonstro(m);
     for (const it of ents.itens) addItem(it);
     for (const q of ents.pedras) {
@@ -1449,6 +1549,21 @@ window.Mundo3D = (() => {
     if (m) animandoBlocos.push({ m, v: 0 });
   }
   function abrirBau(b) { if (b.modelo) b.modelo.t = 0; }
+  const matCaixaAm = new T.MeshPhongMaterial({ color: 0xf0c020, specular: 0xfff0a0, shininess: 40 });
+  let caixasAm = [], brilhosProcura = [];
+  function caixaAmarela(p) {
+    if (p.brilho) { p.brilho.removeFromParent(); p.brilho = null; }
+    const g = new T.Group(); g.position.set(p.x, hA(p.x, p.y), p.y); g.rotation.y = Math.random() * 6;
+    peca(caixa(0.4, 0.24, 0.3), matCaixaAm, 0, 0.12, 0, g);
+    peca(caixa(0.41, 0.03, 0.31), new T.MeshPhongMaterial({ color: 0x8a6a10 }), 0, 0.2, 0, g);
+    const tampa = new T.Group(); tampa.position.set(0, 0.24, -0.15); g.add(tampa);
+    peca(caixa(0.4, 0.05, 0.3), matCaixaAm, 0, 0.025, 0.15, tampa);
+    for (let i = 0; i < 4; i++) peca(tubo(0.05, 0.05, 0.015, 12), OURO_R, -0.1 + (i % 2) * 0.12, 0.25 + i * 0.012, -0.03 + (i > 1) * 0.06, g); // moedas
+    const notas = peca(caixa(0.16, 0.012, 0.08), new T.MeshLambertMaterial({ color: 0x6ab060 }), 0.08, 0.245, 0.04, g); notas.rotation.y = 0.4;
+    const b = brilho(0xfff070, 1.2, 0.7); b.position.y = 0.45; g.add(b);
+    nivel.add(g); prepararSombras(g);
+    caixasAm.push({ g, tampa, b, t: 0 });
+  }
   function portao(aberto) { for (const f of portaoFolhas) f.alvo = aberto ? 1 : 0; }
   function abrirSarcofago(z) {
     if (!z.modelo) return;
@@ -1555,6 +1670,9 @@ window.Mundo3D = (() => {
       a.tampa.position.x = a.x0 + a.v * 0.95; a.tampa.position.y = 0.035 + a.v * 0.03;
       a.luzB.material.opacity = a.v * (0.35 + Math.sin(seg * 2) * 0.1);
     }
+    // brilhinho nos lugares de procurar e a caixa amarela abrindo
+    brilhosProcura.forEach((b, i) => { if (b.parent) { b.material.opacity = 0.4 + Math.sin(seg * 3 + i) * 0.35; b.position.y += Math.sin(seg * 2 + i) * 0.002; } });
+    for (const c of caixasAm) { if (c.t < 1.5) { c.t += dt; c.tampa.rotation.x = -Math.min(1, c.t * 2) * 1.9; c.b.material.opacity = Math.max(0, 0.7 - c.t * 0.3); } }
     // sarcófagos abrindo
     for (const z of (s.sarcofagos || [])) {
       const md = z.modelo; if (!md || md.t < 0 || md.t > 1) continue;
@@ -1724,5 +1842,5 @@ window.Mundo3D = (() => {
 
   // objetos que entram no meio da fase
   const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles, sombra: ren.shadowMap.enabled, solSombra: sol.castShadow, sol: sol.intensity, amb: ambiente.intensity, hemis: hemis.intensity, temSol, qualidade });
-  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, portao, glifo, abrirAlcapao, disparo, desenhar, ALTURA };
+  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, caixaAmarela, portao, glifo, abrirAlcapao, disparo, desenhar, ALTURA };
 })();
