@@ -640,7 +640,7 @@ window.Mundo3D = (() => {
   // ------------------------------------------------------------------ O avião (vídeo de abertura e destroços)
   const matAviao = new T.MeshLambertMaterial({ color: 0xb02a20 }), matAsa = new T.MeshLambertMaterial({ color: 0xe8d8a0 });
   const matMotor = new T.MeshLambertMaterial({ color: 0x55565e }), matPneu = new T.MeshLambertMaterial({ color: 0x1a1a1a });
-  function criarAviao(quebrado) {
+  function criarAviao(quebrado, piloto) {
     const g = new T.Group(); g.rotation.order = 'YXZ';
     peca(caixa(0.5, 0.5, 2.6), matAviao, 0, 0, 0, g);                           // corpo
     peca(caixa(0.52, 0.06, 2.62), matAsa, 0, 0.12, 0, g);                       // faixa
@@ -655,10 +655,162 @@ window.Mundo3D = (() => {
     peca(caixa(0.05, 0.55, 0.45), matAviao, 0, 0.32, -1.15, g);
     peca(caixa(0.42, 0.18, 0.5), PRETO, 0, 0.3, 0.05, g);                       // cabine
     for (const x of [-0.35, 0.35]) { const r = peca(tubo(0.13, 0.13, 0.08, 10), matPneu, x, -0.55, 0.7, g); r.rotation.z = Math.PI / 2; }
+    if (piloto) {   // você na cabine, com chapéu de explorador
+      peca(bola(0.13, 10), new T.MeshLambertMaterial({ color: 0xf0c090 }), 0, 0.5, 0.05, g);
+      peca(tubo(0.24, 0.24, 0.03, 12), MADEIRA, 0, 0.62, 0.05, g);
+      peca(tubo(0.12, 0.14, 0.13, 12), new T.MeshLambertMaterial({ color: 0x8a6230 }), 0, 0.69, 0.05, g);
+    }
     g.userData.helice = helice;
     return g;
   }
-  const aviaoVideo = criarAviao(false); aviaoVideo.visible = false; cena.add(aviaoVideo);
+  const aviaoVideo = criarAviao(false, true); aviaoVideo.visible = false; cena.add(aviaoVideo);
+
+  // ------------------------------------------------------------------ Estúdio do vídeo: as 3 primeiras cenas em 3D
+  // (escritório, carteira e galpão ficam lado a lado, longe um do outro; a câmera vai de um para o outro)
+  const SET = { escritorio: 0, carteira: 100, galpao: 200 };
+  let estudio = null, E = null;
+  function textoSprite(texto, corTexto, corFundo, larg = 512) {
+    const c = document.createElement('canvas'); c.width = larg; c.height = 128;
+    const g2 = c.getContext('2d');
+    if (corFundo) { g2.fillStyle = corFundo; g2.strokeStyle = '#222'; g2.lineWidth = 8; g2.beginPath(); g2.roundRect(6, 6, larg - 12, 116, 40); g2.fill(); g2.stroke(); }
+    g2.font = 'bold 78px Trebuchet MS, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = corTexto;
+    g2.fillText(texto, larg / 2, 66, larg - 40);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    return new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  }
+  function pessoa3D(o = {}) {
+    const g = new T.Group();
+    const calca = new T.MeshLambertMaterial({ color: 0x2a2a40 }), pele = new T.MeshLambertMaterial({ color: 0xf0c090 });
+    const camisa = new T.MeshLambertMaterial({ color: o.explorador ? 0xc8a868 : 0xeeeef4 });
+    const pernas = [-0.11, 0.11].map(x => { const p = new T.Group(); p.position.set(x, 0.85, 0); peca(caixa(0.15, 0.85, 0.16), calca, 0, -0.42, 0, p); peca(caixa(0.16, 0.08, 0.26), PRETO, 0, -0.84, 0.05, p); g.add(p); return p; });
+    peca(caixa(0.46, 0.62, 0.26), camisa, 0, 1.16, 0, g);
+    if (!o.explorador) peca(caixa(0.07, 0.36, 0.02), VERMELHO, 0, 1.22, 0.14, g);
+    const bracos = [-0.3, 0.3].map(x => { const b = new T.Group(); b.position.set(x, 1.42, 0); peca(caixa(0.12, 0.56, 0.12), camisa, 0, -0.27, 0, b); peca(bola(0.065, 8), pele, 0, -0.57, 0, b); g.add(b); return b; });
+    peca(bola(0.16, 14), pele, 0, 1.64, 0, g);
+    for (const x of [-0.055, 0.055]) peca(bola(0.022, 6), PRETO, x, 1.67, 0.145, g);
+    const boca = peca(caixa(0.07, 0.015, 0.01), new T.MeshBasicMaterial({ color: 0x7a2a10 }), 0, 1.57, 0.155, g); boca.rotation.z = o.triste ? 0 : 0;
+    if (o.explorador) { peca(tubo(0.3, 0.3, 0.03, 14), MADEIRA, 0, 1.78, 0, g); peca(tubo(0.15, 0.17, 0.16, 14), new T.MeshLambertMaterial({ color: 0x8a6230 }), 0, 1.86, 0, g); }
+    else { const cab = peca(bola(0.165, 14), new T.MeshLambertMaterial({ color: 0x3a2410 }), 0, 1.7, -0.02, g); cab.scale.set(1, 0.7, 1); }
+    if (o.caixa) {
+      peca(caixa(0.55, 0.36, 0.38), new T.MeshLambertMaterial({ color: 0xb88a50 }), 0, 1.08, 0.36, g);
+      peca(bola(0.08, 8), new T.MeshLambertMaterial({ color: 0x3a8a3a }), -0.12, 1.3, 0.36, g);   // uma plantinha na caixa
+      bracos.forEach(b => { b.rotation.x = -1.15; });
+    }
+    g.userData = { pernas, bracos };
+    return g;
+  }
+  function construirEstudio() {
+    estudio = new T.Scene();
+    estudio.add(new T.AmbientLight(0xffffff, 1.1));
+    const solE = new T.DirectionalLight(0xfff0d8, 2.2); solE.position.set(4, 10, 8); estudio.add(solE);
+    estudio.add(new T.HemisphereLight(0xcfe0ff, 0x6a5a40, 0.8));
+    E = {};
+    // --- cena 1: o escritório
+    const x0 = SET.escritorio;
+    const rua = new T.Mesh(new T.PlaneGeometry(60, 30), new T.MeshLambertMaterial({ color: 0x5a5a62 })); rua.rotation.x = -Math.PI / 2; rua.position.set(x0, 0, 0); estudio.add(rua);
+    const calcada = new T.Mesh(caixa(60, 0.12, 3), new T.MeshLambertMaterial({ color: 0x9a9aa0 })); calcada.position.set(x0, 0.06, 0.2); estudio.add(calcada);
+    const janelas = document.createElement('canvas'); janelas.width = 128; janelas.height = 256;
+    { const g2 = janelas.getContext('2d'); g2.fillStyle = '#7a7e8c'; g2.fillRect(0, 0, 128, 256); for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) { g2.fillStyle = (r * 4 + c) % 3 ? '#ffe08a' : '#4a5070'; g2.fillRect(10 + c * 30, 12 + r * 34, 20, 22); } }
+    const tj = new T.CanvasTexture(janelas); tj.colorSpace = T.SRGBColorSpace;
+    const predio = new T.Mesh(caixa(5, 8, 3), new T.MeshLambertMaterial({ map: tj })); predio.position.set(x0 - 1, 4, -1.5); estudio.add(predio);
+    const vizinho = new T.Mesh(caixa(4, 5, 3), new T.MeshLambertMaterial({ map: tj, color: 0xb0a090 })); vizinho.position.set(x0 - 6, 2.5, -1.8); estudio.add(vizinho);
+    const porta = new T.Mesh(caixa(1.1, 2.1, 0.1), new T.MeshLambertMaterial({ color: 0x3a2a20 })); porta.position.set(x0 - 1, 1.05, 0.02); estudio.add(porta);
+    const placa = textoSprite('ESCRITÓRIO', '#1a1a2a', '#e8e8e8'); placa.position.set(x0 - 1, 8.6, 0.2); placa.scale.set(3.4, 0.85, 1); estudio.add(placa);
+    const chefe = new T.Group(); chefe.position.set(x0 - 2.2, 4.8, 0);
+    peca(bola(0.22, 12), new T.MeshLambertMaterial({ color: 0xe86050 }), 0, 0.25, 0, chefe);
+    peca(caixa(0.5, 0.45, 0.3), new T.MeshLambertMaterial({ color: 0x2a3050 }), 0, -0.12, 0, chefe);
+    for (const x of [-0.07, 0.07]) peca(bola(0.03, 6), PRETO, x, 0.29, 0.2, chefe);
+    peca(caixa(0.14, 0.06, 0.02), PRETO, 0, 0.17, 0.21, chefe);
+    estudio.add(chefe);
+    const grito = textoSprite('VOCÊ ESTÁ DEMITIDO!', '#c01010', '#ffffff', 900); grito.position.set(x0 + 0.6, 6.3, 0.5); estudio.add(grito);
+    const voce = pessoa3D({ caixa: true, triste: true }); voce.position.set(x0 - 1, 0.12, 0.4); estudio.add(voce);
+    const nuvem = new T.Group(); for (const [x, y, r] of [[-0.3, 0, 0.32], [0.05, 0.08, 0.4], [0.4, 0, 0.3]]) peca(bola(r, 10), new T.MeshLambertMaterial({ color: 0x7a7a88 }), x, y, 0, nuvem); estudio.add(nuvem);
+    const gotas = []; for (let i = 0; i < 12; i++) { const gt = peca(caixa(0.02, 0.18, 0.02), new T.MeshBasicMaterial({ color: 0x80b8f0 }), 0, 0, 0); estudio.add(gt); gotas.push({ m: gt, dx: (Math.random() - 0.5) * 0.8, dz: (Math.random() - 0.5) * 0.4, f: Math.random() }); }
+    E.escritorio = { chefe, grito, voce, nuvem, gotas };
+    // --- cena 2: a carteira em cima da mesa
+    const x1 = SET.carteira;
+    const telaMesa = textura(telaMadeira, 4, 2);
+    const mesa = new T.Mesh(caixa(6, 0.2, 4), new T.MeshLambertMaterial({ map: telaMesa })); mesa.position.set(x1, 0.7, 0); estudio.add(mesa);
+    const carteira = new T.Group(); carteira.position.set(x1 - 0.5, 0.82, 0.3); estudio.add(carteira);
+    const couro = new T.MeshLambertMaterial({ color: 0x6a3a1a });
+    peca(caixa(1.2, 0.05, 0.8), couro, 0, 0, 0, carteira);
+    const aba = new T.Group(); aba.position.set(-0.6, 0.03, 0); carteira.add(aba);
+    peca(caixa(1.2, 0.05, 0.8), couro, -0.6, 0, 0, aba);
+    peca(tubo(0.14, 0.14, 0.04, 16), new T.MeshLambertMaterial({ color: 0xc8a040, emissive: 0x302000 }), 0.25, 0.05, 0.05, carteira);
+    peca(tubo(0.1, 0.1, 0.04, 16), new T.MeshLambertMaterial({ color: 0xc0c0c8 }), 0.48, 0.05, -0.14, carteira);
+    const mariposa = new T.Group(); mariposa.scale.setScalar(2.2); estudio.add(mariposa);
+    const asaMat = new T.MeshLambertMaterial({ color: 0xd8c8a8, side: T.DoubleSide });
+    const asas = [-1, 1].map(sx => { const a = new T.Mesh(new T.PlaneGeometry(0.14, 0.1), asaMat); a.position.x = sx * 0.07; mariposa.add(a); return a; });
+    peca(caixa(0.03, 0.03, 0.1), PRETO, 0, 0, 0, mariposa);
+    const idolo = new T.Group(); modelosItem.idolo(idolo); idolo.scale.setScalar(4); idolo.position.set(x1 + 0.9, 1.4, -0.2); estudio.add(idolo);
+    const brilhoIdolo = brilho(0xffd070, 2.5, 0.6); brilhoIdolo.position.set(x1 + 0.9, 1.6, -0.3); estudio.add(brilhoIdolo);
+    const dinheiro = textoSprite('$$$', '#2a9a2a', null); dinheiro.position.set(x1 + 2.0, 1.8, -0.2); dinheiro.scale.set(2.6, 0.65, 1); estudio.add(dinheiro);
+    const lampada = new T.Group(); lampada.position.set(x1 + 0.9, 2.75, -0.2); estudio.add(lampada);
+    peca(bola(0.2, 14), new T.MeshBasicMaterial({ color: 0xfff080 }), 0, 0, 0, lampada); peca(tubo(0.08, 0.08, 0.14, 10), matMotor, 0, -0.22, 0, lampada);
+    lampada.add(brilho(0xfff080, 1.4, 0.7));
+    const faiscas = []; for (let i = 0; i < 6; i++) { const f = brilho(0xfff6a0, 0.25, 0.9); f.position.set(x1 + 0.9 + Math.cos(i) * 0.9, 1.4 + Math.sin(i * 2) * 0.5, -0.2 + Math.sin(i) * 0.4); estudio.add(f); faiscas.push(f); }
+    const luzMesa = new T.PointLight(0xffd090, 3, 8, 1.5); luzMesa.position.set(x1, 3, 1.5); estudio.add(luzMesa);
+    E.carteira = { aba, mariposa, asas, idolo, brilhoIdolo, dinheiro, lampada, faiscas };
+    // --- cena 3: o galpão e o avião velho
+    const x2 = SET.galpao;
+    const grama = new T.Mesh(new T.PlaneGeometry(120, 60), new T.MeshLambertMaterial({ map: textura(telasChao.grama, 40, 20) })); grama.rotation.x = -Math.PI / 2; grama.position.set(x2 + 30, 0, 0); estudio.add(grama);
+    const tabua = new T.MeshLambertMaterial({ map: textura(telaMadeira, 3, 2) });
+    const galpao = new T.Group(); galpao.position.set(x2 - 1.5, 0, -0.5); estudio.add(galpao);
+    peca(caixa(0.2, 3, 4.6), tabua, -2.4, 1.5, 0, galpao);
+    peca(caixa(4.8, 3, 0.2), tabua, 0, 1.5, -2.3, galpao);
+    peca(caixa(4.8, 3, 0.2), tabua, 0, 1.5, 2.3, galpao);
+    for (const s of [-1, 1]) { const tel = peca(caixa(5.2, 0.15, 3), new T.MeshLambertMaterial({ color: 0x6a3a20 }), 0, 3.55, s * 1.2, galpao); tel.rotation.x = s * 0.55; }
+    const aviao = criarAviao(false, true); aviao.position.set(x2 - 1.5, 0.68, -0.5); aviao.rotation.y = Math.PI / 2; estudio.add(aviao);
+    const poeira = [];
+    E.galpao = { aviao, poeira, tPoeira: 0 };
+    for (const k in SET) E[k].x = SET[k];
+    E.corA = new T.Color(0xe8a070); E.corB = new T.Color(0x2a2030); E.corC = new T.Color(0x8ac8f0); E.nevoaC = new T.Fog(0x8ac8f0, 20, 60);
+  }
+  function estudioQuadro(t, dt) {
+    if (!estudio) construirEstudio();
+    const ease = k => k * k * (3 - 2 * k);
+    if (t < 5.5) {                                                    // escritório
+      const C = E.escritorio, lt = t, x0 = C.x;
+      estudio.background = E.corA; estudio.fog = null;
+      C.chefe.position.z = lt > 0.4 ? Math.min(0.5, (lt - 0.4) * 2) : -0.2;
+      const kg = lt > 0.7 ? Math.min(1, (lt - 0.7) * 5) : 0; C.grito.scale.set(5.6 * kg, 0.8 * kg, 1);
+      const andar = Math.max(0, lt - 1.6);
+      C.voce.position.x = x0 - 1 + andar * 0.95; C.voce.position.z = 0.4 + Math.min(1, andar) * 0.6;
+      C.voce.rotation.y = andar > 0 ? Math.PI / 2 : 0;
+      const p = andar > 0 ? Math.sin(lt * 8) * 0.5 : 0; C.voce.userData.pernas[0].rotation.x = p; C.voce.userData.pernas[1].rotation.x = -p;
+      C.nuvem.position.set(C.voce.position.x, 2.45, C.voce.position.z);
+      for (const gt of C.gotas) { gt.f = (gt.f + dt * 1.6) % 1; gt.m.position.set(C.nuvem.position.x + gt.dx, 2.3 - gt.f * 0.9, C.nuvem.position.z + gt.dz); }
+      cam.position.set(x0 + 0.5 + lt * 0.25, 2.2, 7.5 - lt * 0.25); cam.lookAt(x0 + 0.3 + lt * 0.3, 2.6, 0);
+    } else if (t < 10.5) {                                            // carteira
+      const C = E.carteira, lt = t - 5.5, x1 = C.x;
+      estudio.background = E.corB; estudio.fog = null;
+      C.aba.rotation.z = Math.PI * (1 - ease(Math.min(1, lt / 0.6))) * 0.97;   // a carteira estava fechada e abre
+      const voa = lt > 0.3 && lt < 3;
+      C.mariposa.visible = voa;
+      if (voa) { const k = lt - 0.3; C.mariposa.position.set(x1 - 0.3 + k * 0.5, 0.9 + k * 0.6, 0.3 + Math.sin(k * 6) * 0.2); const a = Math.sin(lt * 30) * 0.9; C.asas[0].rotation.y = a; C.asas[1].rotation.y = -a; }
+      const ki = lt > 2.2 ? Math.min(1, (lt - 2.2) * 1.5) : 0;
+      C.idolo.visible = C.brilhoIdolo.visible = C.dinheiro.visible = C.lampada.visible = ki > 0;
+      C.idolo.position.y = 0.6 + ease(ki) * 0.9; C.idolo.rotation.y = lt * 2;
+      C.brilhoIdolo.material.opacity = 0.5 * ki;
+      C.dinheiro.material.opacity = ki; C.lampada.scale.setScalar(ki);
+      C.faiscas.forEach((f, i) => { f.visible = ki > 0; f.material.opacity = Math.abs(Math.sin(lt * 4 + i)) * ki; });
+      const sobe = ease(ki);
+      cam.position.set(x1 + 0.2, 1.75 + sobe * 0.6, 2.0 + sobe * 1.1); cam.lookAt(x1 + sobe * 0.6, 0.85 + sobe * 0.8, 0);
+    } else {                                                          // galpão e decolagem
+      const C = E.galpao, lt = t - 10.5, x2 = C.x;
+      estudio.background = E.corC; estudio.fog = E.nevoaC;
+      const helice = C.aviao.userData.helice; if (lt > 0.9) helice.rotation.z += dt * 50;
+      const v = Math.max(0, lt - 1.2);
+      C.aviao.position.x = x2 - 1.5 + v * v * 2.2 + v * 0.8;
+      C.aviao.position.y = 0.68 + Math.max(0, v - 1.2) ** 2 * 2.2;
+      C.aviao.rotation.x = -Math.min(0.3, Math.max(0, v - 1.2) * 0.3);
+      C.tPoeira -= dt;
+      if (v > 0 && v < 2 && C.tPoeira <= 0) { C.tPoeira = 0.08; const sp = brilho(0xc8b490, 0.4, 0.6); sp.material.blending = T.NormalBlending; sp.position.set(C.aviao.position.x - 1.6, 0.25, C.aviao.position.z + (Math.random() - 0.5)); estudio.add(sp); C.poeira.push({ sp, t: 0 }); }
+      for (let i = C.poeira.length - 1; i >= 0; i--) { const d = C.poeira[i]; d.t += dt; d.sp.scale.setScalar(0.4 + d.t * 1.5); d.sp.material.opacity = Math.max(0, 0.6 - d.t * 0.5); if (d.t > 1.2) { estudio.remove(d.sp); C.poeira.splice(i, 1); } }
+      cam.position.set(x2 + 1.5 + v * 2.2, 1.6 + Math.max(0, v - 1.2) * 1.2, 7.5); cam.lookAt(C.aviao.position.x, C.aviao.position.y + 0.3, C.aviao.position.z);
+    }
+  }
+  let usarEstudio = false;
   let fumacas = [], tempoFumaca = 0, emissores = [];
   function soltarFumaca(x, y, z, escura) {
     if (fumacas.length > 70) return;
@@ -1345,7 +1497,9 @@ window.Mundo3D = (() => {
       cam.position.set(cx + Math.cos(a) * 22, 11, cz + Math.sin(a) * 22);
       cam.lookAt(cx, 2, cz);
     }
-    if (s.video !== null && s.video !== undefined) cameraVideo(s.video, dt, seg);
+    usarEstudio = s.video !== null && s.video !== undefined && s.video < 14.5;
+    if (usarEstudio) estudioQuadro(s.video, dt);
+    else if (s.video !== null && s.video !== undefined) cameraVideo(s.video - 14.5, dt, seg);
     else { aviaoVideo.visible = false; camQueda = null; }
     ceu.position.copy(cam.position);
     luzJogador.position.set(J.x, cam.position.y + 0.1, J.y);
@@ -1531,7 +1685,7 @@ window.Mundo3D = (() => {
     atualizarFumaca(dt);
     ren.info.reset();
     ren.clear();
-    ren.render(cena, cam);
+    ren.render(usarEstudio ? estudio : cena, cam);
     if (jogando) desenharArma(s, seg);
   }
 
