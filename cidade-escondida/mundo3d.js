@@ -811,17 +811,28 @@ window.Mundo3D = (() => {
     const vizinho = new T.Mesh(caixa(4, 5, 3), new T.MeshLambertMaterial({ map: tj, color: 0xb0a090 })); vizinho.position.set(x0 - 6, 2.5, -1.8); estudio.add(vizinho);
     const porta = new T.Mesh(caixa(1.1, 2.1, 0.1), new T.MeshLambertMaterial({ color: 0x3a2a20 })); porta.position.set(x0 - 1, 1.05, 0.02); estudio.add(porta);
     const placa = textoSprite('ESCRITÓRIO', '#1a1a2a', '#e8e8e8'); placa.position.set(x0 - 1, 8.6, 0.2); placa.scale.set(3.4, 0.85, 1); estudio.add(placa);
-    const chefe = new T.Group(); chefe.position.set(x0 - 2.2, 4.8, 0);
+    // a janela do chefe: quarto escuro atrás, moldura e parapeito (ele fica DENTRO da janela)
+    const jx = x0 - 2.2, jy = 4.95;
+    const quarto = new T.Mesh(new T.PlaneGeometry(0.9, 0.95), new T.MeshBasicMaterial({ color: 0x2a2218 })); quarto.position.set(jx, jy, 0.006); estudio.add(quarto);
+    const luzQuarto = brilho(0xffd890, 1.2, 0.35); luzQuarto.position.set(jx, jy + 0.2, 0.01); estudio.add(luzQuarto);
+    const corMoldura = new T.MeshLambertMaterial({ color: 0xf0ece0 });
+    peca(caixa(1.1, 0.1, 0.22), corMoldura, jx, jy + 0.52, 0.1, estudio);
+    for (const sx of [-0.5, 0.5]) peca(caixa(0.1, 1.05, 0.22), corMoldura, jx + sx, jy, 0.1, estudio);
+    const parede = peca(caixa(1.0, 0.55, 0.16), new T.MeshLambertMaterial({ color: 0x7a7e8c }), jx, jy - 0.5, 0.08, estudio);   // a parede embaixo esconde o corpo
+    peca(caixa(1.2, 0.08, 0.36), corMoldura, jx, jy - 0.22, 0.17, estudio);                                                 // parapeito
+    const chefe = new T.Group(); chefe.position.set(jx, jy - 0.55, 0.08);
     peca(bola(0.22, 12), new T.MeshLambertMaterial({ color: 0xe86050 }), 0, 0.25, 0, chefe);
-    peca(caixa(0.5, 0.45, 0.3), new T.MeshLambertMaterial({ color: 0x2a3050 }), 0, -0.12, 0, chefe);
+    peca(caixa(0.5, 0.45, 0.16), new T.MeshLambertMaterial({ color: 0x2a3050 }), 0, -0.12, 0, chefe);
+    peca(caixa(0.06, 0.2, 0.02), VERMELHO, 0, -0.05, 0.09, chefe);   // gravata
+    for (const sx of [-1, 1]) { const b = peca(caixa(0.1, 0.36, 0.1), new T.MeshLambertMaterial({ color: 0x2a3050 }), sx * 0.3, 0.02, 0.05, chefe); b.rotation.z = sx * -0.9; }   // braços para cima, bravo
     for (const x of [-0.07, 0.07]) peca(bola(0.03, 6), PRETO, x, 0.29, 0.2, chefe);
     peca(caixa(0.14, 0.06, 0.02), PRETO, 0, 0.17, 0.21, chefe);
     estudio.add(chefe);
-    const grito = textoSprite('VOCÊ ESTÁ DEMITIDO!', '#c01010', '#ffffff', 900); grito.position.set(x0 + 0.6, 6.3, 0.5); estudio.add(grito);
+    const grito = textoSprite('VOCÊ ESTÁ DEMITIDO!', '#c01010', '#ffffff', 900); grito.position.set(x0 + 0.4, 6.1, 0.5); estudio.add(grito);
     const voce = pessoa3D({ caixa: true, triste: true }); voce.position.set(x0 - 1, 0.12, 0.4); estudio.add(voce);
     const nuvem = new T.Group(); for (const [x, y, r] of [[-0.3, 0, 0.32], [0.05, 0.08, 0.4], [0.4, 0, 0.3]]) peca(bola(r, 10), new T.MeshLambertMaterial({ color: 0x7a7a88 }), x, y, 0, nuvem); estudio.add(nuvem);
     const gotas = []; for (let i = 0; i < 12; i++) { const gt = peca(caixa(0.02, 0.18, 0.02), new T.MeshBasicMaterial({ color: 0x80b8f0 }), 0, 0, 0); estudio.add(gt); gotas.push({ m: gt, dx: (Math.random() - 0.5) * 0.8, dz: (Math.random() - 0.5) * 0.4, f: Math.random() }); }
-    E.escritorio = { chefe, grito, voce, nuvem, gotas };
+    E.escritorio = { jy, chefe, grito, voce, nuvem, gotas };
     // --- cena 2: a carteira em cima da mesa
     const x1 = SET.carteira;
     const telaMesa = textura(telaMadeira, 4, 2);
@@ -867,7 +878,8 @@ window.Mundo3D = (() => {
     if (t < 5.5) {                                                    // escritório
       const C = E.escritorio, lt = t, x0 = C.x;
       estudio.background = E.corA; estudio.fog = null;
-      C.chefe.position.z = lt > 0.4 ? Math.min(0.5, (lt - 0.4) * 2) : -0.2;
+      // o chefe sobe por dentro da janela e aparece do peito para cima
+      C.chefe.position.y = C.jy - 0.55 + (lt > 0.3 ? Math.min(1, (lt - 0.3) * 3) : 0) * 0.5 + (lt > 0.7 ? Math.abs(Math.sin(lt * 9)) * 0.04 : 0);
       const kg = lt > 0.7 ? Math.min(1, (lt - 0.7) * 5) : 0; C.grito.scale.set(5.6 * kg, 0.8 * kg, 1);
       const andar = Math.max(0, lt - 1.6);
       C.voce.position.x = x0 - 1 + andar * 0.95; C.voce.position.z = 0.4 + Math.min(1, andar) * 0.6;
