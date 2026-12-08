@@ -14,6 +14,10 @@ html, body {
 .escondido { display: none !important; }
 
 /* Vídeo de abertura */
+/* estilo dos jogos 3D antigos: pixels grandes, contraste forte, tons de marrom e laranja, bordas escuras */
+body.video-q2 #tela, body.video-q2 #video { image-rendering: pixelated; filter: contrast(1.3) saturate(1.2) sepia(0.28) brightness(0.86); }
+body.video-q2 #vinheta { display: block; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(10,4,0,0.6) 90%, rgba(0,0,0,0.85) 100%); }
+body.video-q2 #video-legenda { font-family: 'Courier New', monospace; letter-spacing: 1px; color: #ffb040; background: rgba(20,8,0,0.75); border: 2px solid #8a4a10; border-radius: 2px; }
 #tela-video { position: absolute; inset: 0; }
 #video { position: absolute; inset: 0; width: 100%; height: 100%; }
 #video-legenda {

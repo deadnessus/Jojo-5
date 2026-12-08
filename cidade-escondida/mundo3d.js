@@ -28,10 +28,11 @@ window.Mundo3D = (() => {
   cenaArma.add(new T.AmbientLight(0xffe0c0, 2.2));
   const solArma = new T.DirectionalLight(0xffd0a0, 2.4); solArma.position.set(-1, 2, 2); cenaArma.add(solArma);
 
+  let estiloQ2 = false; // vídeo de abertura no estilo dos jogos 3D antigos (pixels grandes)
   function redimensionar() {
-    const real = qualidade === 'realista';
+    const real = qualidade === 'realista' && !estiloQ2;
     // leve: resolução baixa de propósito (visual pixelado, rápido no celular); realista: resolução da tela
-    const esc = real ? 1 : Math.min(1, 440 / Math.min(innerHeight, innerWidth * 1.2));
+    const esc = estiloQ2 ? Math.min(1, 230 / Math.min(innerHeight, innerWidth * 1.2)) : real ? 1 : Math.min(1, 440 / Math.min(innerHeight, innerWidth * 1.2));
     const w = Math.max(160, Math.round(innerWidth * esc)), h = Math.max(120, Math.round(innerHeight * esc));
     ren.setPixelRatio(real && !celular ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
     ren.setSize(w, h, false);
@@ -1519,8 +1520,9 @@ window.Mundo3D = (() => {
   sol.shadow.camera.left = -18; sol.shadow.camera.right = 18; sol.shadow.camera.top = 18; sol.shadow.camera.bottom = -18;
   sol.shadow.camera.near = 1; sol.shadow.camera.far = 60;
   sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.03;
+  function modoQ2(sim) { if (estiloQ2 === sim) return; estiloQ2 = sim; aplicarQualidade(); }
   function aplicarQualidade() {
-    const real = qualidade === 'realista';
+    const real = qualidade === 'realista' && !estiloQ2;
     ren.toneMapping = real ? T.ACESFilmicToneMapping : T.NoToneMapping;
     ren.toneMappingExposure = real ? 1.25 : 1;
     const sombras = real && temSol;
@@ -1854,5 +1856,5 @@ window.Mundo3D = (() => {
 
   // objetos que entram no meio da fase
   const info = () => ({ chamadas: ren.info.render.calls, triangulos: ren.info.render.triangles, sombra: ren.shadowMap.enabled, solSombra: sol.castShadow, sol: sol.intensity, amb: ambiente.intensity, hemis: hemis.intensity, temSol, qualidade });
-  return { qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, caixaAmarela, portao, glifo, abrirAlcapao, disparo, desenhar, ALTURA };
+  return { modoQ2, qualidade: () => qualidade, trocarQualidade, info, redimensionar, carregarNivel, addMonstro, addItem, addTiro, remover, pedraUsada, abrirBloco, abrirBau, abrirSarcofago, caixaAmarela, portao, glifo, abrirAlcapao, disparo, desenhar, ALTURA };
 })();

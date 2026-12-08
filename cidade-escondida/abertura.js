@@ -54,7 +54,7 @@ window.Abertura = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, tela.width, tela.height); espaco();
     if (lt < 0.5) { g.globalAlpha = 1 - lt * 2; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, tela.width, tela.height); g.globalAlpha = 1; espaco(); }
     g.globalAlpha = Math.min(1, Math.max(0, (lt - 0.8) / 1.2));
-    g.fillStyle = '#ffd36a'; g.font = 'bold 54px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.fillText('A Cidade Escondida', W / 2, H / 2 - 10);
+    g.fillStyle = '#ff9a30'; g.font = 'bold 58px Courier New, monospace'; g.textAlign = 'center'; g.fillText('A Cidade Escondida', W / 2, H / 2 - 10);
     g.globalAlpha = 1;
   }
 

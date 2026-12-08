@@ -1100,7 +1100,12 @@
     inventarioInicial(); carregarNivel(0); guardarInventario();
     // primeiro o vídeo da história; quando acaba (ou ao apertar Pular), começa a fase
     mudarEstado('video', 'tela-video');
-    Abertura.iniciar(() => { if (estado === 'video') telaFase(); }, () => (ac && somLigado ? { ac, saida } : null));
+    // o vídeo é no estilo dos jogos 3D antigos (como o Quake 2): pixels grandes e cores fortes e escuras
+    M.modoQ2(true); document.body.classList.add('video-q2');
+    Abertura.iniciar(() => {
+      M.modoQ2(false); document.body.classList.remove('video-q2');
+      if (estado === 'video') telaFase();
+    }, () => (ac && somLigado ? { ac, saida } : null));
   }
   let tempoVideo3D = null;
   document.getElementById('btn-pular-video').addEventListener('click', () => Abertura.pular());
