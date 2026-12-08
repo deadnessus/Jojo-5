@@ -641,6 +641,7 @@ window.Mundo3D = (() => {
       peca(bola(0.006, 6), RUBI, 0, 0.012, 0.16, g);
     },
   });
+  const DEITADOS = ['amuleto', 'olho', 'chave', 'flechas', 'espada', 'cetro', 'arco', 'cajado'];
   const ARTEFATOS = ['idolo', 'escaravelho', 'amuleto', 'mascara', 'cetro', 'olho', 'coroa'];
   function criarItem(it) {
     const g = new T.Group(), dentro = new T.Group(); g.add(dentro);
@@ -676,18 +677,26 @@ window.Mundo3D = (() => {
     return g;
   })();
   armas.espada = (() => { const g = new T.Group(); peca(caixa(0.045, 0.55, 0.01), METAL, 0, 0.34, 0, g); peca(caixa(0.012, 0.5, 0.012), new T.MeshBasicMaterial({ color: 0xffffff }), 0, 0.33, 0.004, g); peca(caixa(0.2, 0.035, 0.04), OURO, 0, 0.06, 0, g); peca(caixa(0.035, 0.12, 0.035), MADEIRA, 0, -0.01, 0, g); mao(g, 0, -0.03, 0); return g; })();
+  // arco visto por quem atira: em pé na frente, curvado para longe, a corda perto de você e a flecha apontando para a frente
   armas.arco = (() => {
     const g = new T.Group();
-    const a = peca(forma('arcoMao', () => new T.TorusGeometry(0.26, 0.016, 6, 20, Math.PI)), MADEIRA, 0.1, 0, 0, g);
-    a.rotation.set(0, 0, Math.PI / 2);
-    for (const y of [-0.04, 0.04]) peca(caixa(0.03, 0.03, 0.03), new T.MeshLambertMaterial({ color: 0x4a2a10 }), -0.165, y, 0, g);
-    const corda = peca(tubo(0.003, 0.003, 0.52, 4), new T.MeshBasicMaterial({ color: 0xeeeeee }), 0.1, 0, 0, g);
+    const curva = new T.Group(); curva.rotation.y = Math.PI / 2; g.add(curva);
+    const a = peca(forma('arcoMao2', () => new T.TorusGeometry(0.3, 0.017, 6, 24, Math.PI)), MADEIRA, 0, 0, 0, curva);
+    a.rotation.z = -Math.PI / 2;                                  // as pontas ficam em cima e embaixo; o meio vai para longe
+    peca(caixa(0.045, 0.1, 0.045), new T.MeshLambertMaterial({ color: 0x4a2a10 }), 0, 0, -0.3, g);   // empunhadura
+    // a corda: dois pedaços, das pontas até o ponto onde puxa
+    const cordaMat = new T.MeshBasicMaterial({ color: 0xeeeeee });
+    const cordaCima = new T.Group(), cordaBaixo = new T.Group(); g.add(cordaCima, cordaBaixo);
+    peca(tubo(0.003, 0.003, 1, 4), cordaMat, 0, -0.5, 0, cordaCima);
+    peca(tubo(0.003, 0.003, 1, 4), cordaMat, 0, 0.5, 0, cordaBaixo);
+    cordaCima.position.set(0, 0.3, 0); cordaBaixo.position.set(0, -0.3, 0);
     const flecha = new T.Group(); g.add(flecha);
-    const h = peca(tubo(0.006, 0.006, 0.6, 4), MADEIRA, 0, 0, -0.05, flecha); h.rotation.x = Math.PI / 2;
-    const p = peca(forma('ponta', () => new T.ConeGeometry(0.02, 0.06, 4)), METAL, 0, 0, -0.37, flecha); p.rotation.x = -Math.PI / 2;
-    flecha.position.x = 0.1;
-    mao(g, -0.165, 0, 0);
-    g.userData = { corda, flecha };
+    const h = peca(tubo(0.006, 0.006, 0.62, 5), MADEIRA, 0, 0, -0.31, flecha); h.rotation.x = Math.PI / 2;
+    const ponta = peca(forma('ponta', () => new T.ConeGeometry(0.02, 0.06, 4)), METAL, 0, 0, -0.64, flecha); ponta.rotation.x = -Math.PI / 2;
+    for (const r of [0, Math.PI / 2]) { const pena = peca(caixa(0.002, 0.03, 0.07), new T.MeshLambertMaterial({ color: 0xc02020 }), 0, 0, -0.04, flecha); pena.rotation.z = r; }
+    flecha.position.x = -0.025;                                   // a flecha passa do lado da empunhadura
+    mao(g, 0.01, 0, -0.3);                                        // a mão segurando o arco
+    g.userData = { cordaCima, cordaBaixo, flecha };
     return g;
   })();
   armas.cajado = (() => {
@@ -1548,7 +1557,16 @@ window.Mundo3D = (() => {
   function addMonstro(m) { const mod = criarMonstro(m); mod.g.position.set(m.x, m.z || 0, m.y); nivel.add(mod.g); m.modelo = mod; prepararSombras(mod.g); }
   function addItem(it) {
     it.h = hA(it.x, it.y);
-    const mod = criarItem(it); mod.g.position.set(it.x, it.h + 0.35, it.y); nivel.add(mod.g); it.modelo = mod;
+    const mod = criarItem(it);
+    // deitado no chão (não boiando): coisas compridas ou chatas ficam deitadas, e a parte de baixo encosta no chão
+    if (DEITADOS.includes(it.nome)) mod.dentro.rotation.x = -Math.PI / 2;
+    if (it.nome === 'pistola') mod.dentro.rotation.z = Math.PI / 2;
+    mod.g.rotation.y = ((it.x * 7.3 + it.y * 3.1) % 6.28);
+    mod.g.updateMatrixWorld(true);
+    const caixaItem = new T.Box3().setFromObject(mod.dentro);
+    mod.base = -caixaItem.min.y + 0.005;
+    mod.g.position.set(it.x, it.h + mod.base, it.y); nivel.add(mod.g); it.modelo = mod;
+    for (const c of mod.g.children) if (c.isSprite) c.position.y = Math.max(0.05, caixaItem.max.y * 0.5);
     mod.sombra = sombra(0.45); mod.sombra.position.set(it.x, it.h + 0.012, it.y); nivel.add(mod.sombra);
   }
   function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, t.alt === undefined ? 0.55 : t.alt, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
@@ -1755,8 +1773,7 @@ window.Mundo3D = (() => {
     // objetos
     for (const it of itens) {
       const mod = it.modelo; if (!mod) continue;
-      mod.g.position.y = (it.h || 0) + 0.38 + Math.sin(seg * 2.2 + it.x) * 0.06;
-      mod.dentro.rotation.y = seg * 1.6 + it.y;
+      mod.g.position.y = (it.h || 0) + (mod.base || 0);   // parado no chão
     }
     for (const q of pedras) if (q.brilho && q.brilho.visible) q.brilho.material.opacity = 0.35 + Math.sin(seg * 4) * 0.2;
     // tiros
@@ -1843,10 +1860,16 @@ window.Mundo3D = (() => {
       g.rotation.set(-0.35 - golpe * 0.9, -0.5, 0.45 + golpe * 1.1);
     } else if (J.arma === 'arco') {
       const puxa = J.anim > 0 ? Math.max(0, 1 - fase * 3) : 0;
-      if (J.mirando) { g.position.set(0.02 + bx * 0.3, -0.1, -0.5); g.rotation.set(0.02, 0.35, 0.05); }
-      else { g.position.set(0.12 * largo + bx, -0.16 + by, -0.62); g.rotation.set(0.05, 0.75, 0.2); }
-      g.userData.flecha.visible = J.mun.flechas > 0 && J.espera < 0.25;
-      g.userData.corda.position.x = 0.1 + puxa * 0.06;
+      // a corda vem puxada para trás (perto de você) e solta quando atira
+      const puxado = J.mun.flechas > 0 && J.espera < 0.25 ? 0.12 : 0.02 * puxa;
+      g.scale.setScalar(0.72);
+      if (J.mirando) { g.position.set(0.05, -0.1, -0.36); g.rotation.set(0.1, 0.12, 0.15); }
+      else { g.position.set(0.19 * largo + bx, -0.19 + by, -0.42); g.rotation.set(0.16, 0.3, 0.35); }
+      const { cordaCima, cordaBaixo, flecha } = g.userData;
+      const ang = Math.atan2(puxado, 0.3), comp = Math.hypot(puxado, 0.3);
+      cordaCima.rotation.x = -ang; cordaCima.scale.y = comp; cordaBaixo.rotation.x = ang; cordaBaixo.scale.y = comp;
+      flecha.visible = J.mun.flechas > 0 && J.espera < 0.25;
+      flecha.position.z = puxado;
     } else if (J.arma === 'cajado') {
       g.position.set(0.3 * largo + bx, -0.42 + by + golpe * 0.06, -0.6);
       g.rotation.set(-0.25 - golpe * 0.4, 0, -0.18);
