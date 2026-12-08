@@ -1428,6 +1428,8 @@ window.Mundo3D = (() => {
       peca(caixa(0.08, 0.1, 0.03), OURO, 0, 0.0, 0.39, tampa);
       const luz = brilho(0xffd070, 0.9, 0); luz.position.y = 0.45; g.add(luz);
       g.add(sombra(0.9));
+      // moedas de ouro dentro dos baús que têm dinheiro (aparecem quando a tampa abre)
+      if (b.dinheiro) for (let i = 0; i < 6; i++) peca(tubo(0.05, 0.05, 0.015, 12), OURO_R, -0.16 + (i % 3) * 0.14, 0.29 + Math.floor(i / 3) * 0.012, -0.06 + Math.floor(i / 3) * 0.1, g);
       nivel.add(g); b.modelo = { g, tampa, luz, t: -1 };
       if (b.aberto) { tampa.rotation.x = -1.9; b.modelo.t = 9; }
     }

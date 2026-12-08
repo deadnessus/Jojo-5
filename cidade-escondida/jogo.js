@@ -186,7 +186,11 @@
         else if (ch === 'f') itens.push({ x: cx, y: cy, tipo: 'flechas', nome: 'flechas' });
         else if (ch === 'c') itens.push({ x: cx, y: cy, tipo: 'cristais', nome: 'cristais' });
         else if (ch === 'Q') pedrasQuiz.push({ x: cx, y: cy, usada: false, pronta: true, espera: 0 });
-        else if (ch === 'b') baus.push({ x: cx, y: cy, aberto: false });
+        else if (ch === 'b') {
+          // mais ou menos metade dos baús tem dinheiro ($10 a $50); sempre os mesmos baús
+          const sorte = (x * 7 + y * 13) % 10;
+          baus.push({ x: cx, y: cy, aberto: false, dinheiro: sorte < 5 ? 10 + sorte * 10 : 0 });
+        }
         else if (ch === '$') baus.push({ x: cx, y: cy, aberto: tesouroPego, ouro: true });
         else if (ch === 'g') glifos.push({ x: cx, y: cy, simbolo: def.glifos[ig++], pisado: false });
         else if (ch === 'H') alcapao = { x: cx, y: cy, aberto: false };
@@ -561,13 +565,15 @@
     opcoes.push(['+12 balas', () => { J.mun.balas += 12; }]);
     if (J.tem.arco || nivelAtual === 0) opcoes.push(['+8 flechas', () => { J.mun.flechas += 8; }]);
     if (J.tem.cajado || nivelAtual > 0) opcoes.push(['+5 cristais do sol', () => { J.mun.cristais += 5; }]);
-    if (!J.tem.pistola && Math.random() < 0.35) opcoes.unshift(['a Pistola!', () => { J.tem.pistola = true; J.arma = 'pistola'; J.mun.balas += 18; }]);
+    if (!J.tem.pistola && Math.random() < 0.35) opcoes.unshift(['a Pistola', () => { J.tem.pistola = true; J.arma = 'pistola'; J.mun.balas += 18; }]);
     const ganhou = [];
     for (let i = 0; i < 2 && opcoes.length; i++) {
-      const k = i === 0 && opcoes[0][0] === 'a Pistola!' ? 0 : Math.floor(Math.random() * opcoes.length);
+      const k = i === 0 && opcoes[0][0] === 'a Pistola' ? 0 : Math.floor(Math.random() * opcoes.length);
       const [txt, f] = opcoes.splice(k, 1)[0]; f(); ganhou.push(txt);
     }
-    avisar('Baú aberto! Você ganhou ' + ganhou.join(' e ') + '.', 2.6);
+    if (b.dinheiro) { J.dinheiro += b.dinheiro; hudAntes = ''; ganhou.push(`$${b.dinheiro} em dinheiro 💰`); tom(1800, 0.08, 'square', 0.06, null, 0.5); tom(1500, 0.08, 'square', 0.06, null, 0.6); }
+    const ult = ganhou.pop();
+    avisar('Baú aberto! Você ganhou ' + (ganhou.length ? ganhou.join(', ') + ' e ' : '') + ult + '.', 3);
   }
 
   // ------------------------------------------------------------------ Armadilhas, sarcófagos e alavancas
