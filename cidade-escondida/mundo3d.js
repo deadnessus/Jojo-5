@@ -1620,7 +1620,8 @@ window.Mundo3D = (() => {
     const bob = jogando ? Math.sin(J.passo) * 0.025 : 0;
     cam.position.set(J.x, (J.z || 0) + OLHO + bob, J.y);
     cam.rotation.set((J.olhar || 0) + (J.coice || 0) * 0.035, -J.a - Math.PI / 2, 0);
-    const fovAlvo = J.mirando ? fovBase * 0.5 : fovBase;
+    const fovAlvo = J.binoculos ? fovBase * 0.2 : J.mirando ? fovBase * 0.5 : fovBase;
+    if (J.binoculos) { cam.rotation.x += Math.sin(seg * 1.3) * 0.002; cam.rotation.y += Math.sin(seg * 0.9) * 0.002; } // mão balançando
     if (Math.abs(cam.fov - fovAlvo) > 0.1) { cam.fov += (fovAlvo - cam.fov) * Math.min(1, (dt || 0.016) * 12); cam.updateProjectionMatrix(); }
     // tela inicial: a câmera voa devagar por cima da selva, vendo as pirâmides
     if (s.vistaAerea && base && base.ceu) {
@@ -1820,7 +1821,7 @@ window.Mundo3D = (() => {
     ren.info.reset();
     ren.clear();
     ren.render(usarEstudio ? estudio : cena, cam);
-    if (jogando) desenharArma(s, seg);
+    if (jogando && !J.binoculos) desenharArma(s, seg);
   }
 
   function desenharArma(s, seg) {

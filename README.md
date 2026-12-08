@@ -14,6 +14,7 @@ Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3
 - Dá para pular (Espaço ou botão ⤴️). A pirâmide é alta por dentro: você entra embaixo e sobe uma escadaria.
 - Armadilhas (espinhos e placas que disparam dardos). Os monstros novos saem de sarcófagos que aparecem no cenário.
 - Grama nas ruas, portas de madeira que abrem na dobradiça, baús com prêmios e a noite chegando na cidade (com lanterna 🔦, tecla F).
+- Binóculo 🔭 (tecla B): aproxima bastante a visão para ver longe.
 - Botão de mira 🎯 (botão direito do mouse ou E no computador): aproxima a visão para acertar de longe.
 - Pedras das Perguntas (quiz) na cidade e no templo: acertar abre passagens secretas e dá prêmios; errar acorda os guardiões. As perguntas ficam em `cidade-escondida/perguntas.js`.
 - Funciona no computador (teclado e mouse) e no celular (controles de toque).

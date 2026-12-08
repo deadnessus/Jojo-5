@@ -129,7 +129,7 @@
     cura: { icone: '💚', nome: 'Cura Sozinha', desc: 'A vida volta devagar, sozinha.' },
   };
   let subidasPendentes = 0, opcaoEspecial = null;
-  const J = { dinheiro: 0, nivel: 1, xp: 0, forca: 0, vidaMax: 100, hab: {}, usouDuplo: false, z: 0, vz: 0, noChao: true, lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
+  const J = { binoculos: false, dinheiro: 0, nivel: 1, xp: 0, forca: 0, vidaMax: 100, hab: {}, usouDuplo: false, z: 0, vz: 0, noChao: true, lanterna: false, coice: 0, noite: 0, mirando: false, olhar: 0, x: 0, y: 0, a: 0, vida: 100, arma: 'adaga', tem: {}, mun: {}, chave: false, artefatos: 0, precisa: 0, espera: 0, anim: 0, passo: 0, dor: 0 };
   let guardado = null; // como o jogador estava no começo da fase
   let tempoTotal = 0, derrotados = 0, artefatosTotal = 0;
   let avisoTempo = 0, avisoCooldown = 0, mostrarMapa = !matchMedia('(pointer: coarse)').matches;
@@ -319,6 +319,7 @@
       if (e.code === 'KeyM') alternarMapa();
       if (e.code === 'KeyE') alternarMira();
       if (e.code === 'KeyF' || e.code === 'KeyL') alternarLanterna();
+      if (e.code === 'KeyB') alternarBinoculos();
       if (e.code === 'KeyR') comecarProcura();
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
@@ -411,7 +412,20 @@
     let i = ORDEM_ARMAS.indexOf(J.arma);
     for (let k = 0; k < 4; k++) { i = (i + 1) % 4; if (J.tem[ORDEM_ARMAS[i]]) { escolherArma(ORDEM_ARMAS[i]); return; } }
   }
+  // binóculo: aproxima bastante a visão (para ver longe)
+  function binoculos(sim) {
+    J.binoculos = sim && estado === 'jogando';
+    if (J.binoculos && J.mirando) mirar(false);
+    document.getElementById('binoculos').classList.toggle('escondido', !J.binoculos);
+    document.body.classList.toggle('binoculos', J.binoculos);
+    document.getElementById('btn-binoculos').classList.toggle('ligado', J.binoculos);
+  }
+  function alternarBinoculos() { if (estado === 'jogando') { binoculos(!J.binoculos); sons.clique(); } }
+  const btnBin = document.getElementById('btn-binoculos');
+  btnBin.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); alternarBinoculos(); }, { passive: false });
+  btnBin.addEventListener('click', () => { if (!usouToque) alternarBinoculos(); });
   function mirar(sim) {
+    if (sim && J.binoculos) binoculos(false);
     J.mirando = sim && estado === 'jogando';
     document.getElementById('mira').classList.toggle('mirando', J.mirando);
     document.getElementById('btn-mirar').classList.toggle('ligado', J.mirando);
@@ -443,6 +457,7 @@
   const esperaArma = A => A.espera * (J.hab.ligeiro ? 0.75 : 1);
   function atacar() {
     if (estado !== 'jogando' || J.espera > 0) return;
+    if (J.binoculos) binoculos(false);   // para atacar, abaixa o binóculo
     const A = ARMAS[J.arma];
     if (A.municao) {
       if (J.mun[A.municao] <= 0) {
@@ -760,8 +775,9 @@
     let giro = 0;
     if (teclas.ArrowLeft) giro -= 2.6 * dt;
     if (teclas.ArrowRight) giro += 2.6 * dt;
-    giro += (mouseDX * 0.0028 + toqueGiro * 0.009) * (J.mirando ? 0.45 : 1);
-    J.olhar = Math.max(-1.0, Math.min(1.0, J.olhar - (mouseDY * 0.0025 + toqueOlhar * 0.006) * (J.mirando ? 0.45 : 1)));
+    const calma = J.binoculos ? 0.22 : J.mirando ? 0.45 : 1;   // com o binóculo a câmera vira bem devagar
+    giro += (mouseDX * 0.0028 + toqueGiro * 0.009) * calma;
+    J.olhar = Math.max(-1.0, Math.min(1.0, J.olhar - (mouseDY * 0.0025 + toqueOlhar * 0.006) * calma));
     mouseDX = 0; toqueGiro = 0; mouseDY = 0; toqueOlhar = 0;
     J.a += giro;
     // andar
@@ -1091,7 +1107,7 @@
     estado = e; mostrar(painel);
     if (e !== 'jogando' && document.pointerLockElement) document.exitPointerLock();
     atacarSegurado = false; joyX = joyY = 0; joyId = null; olharId = null;
-    if (e !== 'jogando') { mirar(false); procurando = null; btnProcurar.classList.add('escondido'); caixaProcura.classList.add('escondido'); }
+    if (e !== 'jogando') { mirar(false); binoculos(false); procurando = null; btnProcurar.classList.add('escondido'); caixaProcura.classList.add('escondido'); }
     for (const k in teclas) teclas[k] = false;
     atualizarVisibilidade();
   }
