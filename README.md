@@ -18,6 +18,7 @@ Jogo de exploração em primeira pessoa, em 3D de verdade, no estilo dos jogos 3
 - Binóculo 🔭 (tecla B): aproxima bastante a visão para ver longe.
 - Botão de mira 🎯 (botão direito do mouse ou E no computador): aproxima a visão para acertar de longe.
 - Pedras das Perguntas (quiz) na cidade e no templo: acertar abre passagens secretas e dá prêmios; errar acorda os guardiões. As perguntas ficam em `cidade-escondida/perguntas.js`.
+- Salvar: o jogo salva sozinho (a cada 20 segundos, ao pausar e ao começar uma fase) e também pelo botão 💾 Salvar jogo da pausa. Fica guardado só no navegador do aparelho (`localStorage`, chave `cidade-save-v1`), nada vai para a internet. Na tela inicial aparece Continuar. O save é apagado quando você vence o jogo.
 - Funciona no computador (teclado e mouse) e no celular (controles de toque).
 - Todas as imagens, modelos 3D e sons são feitos pelo próprio código. A única biblioteca é o Three.js (3D), guardada em `cidade-escondida/vendor/` (licença MIT).
 - Arquivos: `jogo.js` (regras, controles, perguntas e sons), `mundo3d.js` (desenho 3D), `abertura.js` (vídeo de abertura), `niveis.js` (mapas das fases), `perguntas.js` (perguntas).

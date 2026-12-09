@@ -247,14 +247,18 @@
     for (const [x, y, t] of abertos) mapa[y][x] = t;
     M.carregarNivel(def, mapa, entidades(), alturas);
     for (const [x, y] of abertos) { mapa[y][x] = 0; M.abrirBloco(x, y); }
-    // você aparece ao lado do alçapão
+    aoLadoDoAlcapao();
+    sons.portal();
+    mudarEstado('jogando', null); travarMouse();
+    avisar('Você subiu de volta para a cidade de cima!', 3);
+  }
+
+  // você aparece ao lado do alçapão
+  function aoLadoDoAlcapao() {
     const ax = alcapao.x | 0, ay = alcapao.y | 0;
     const lado = [[0, -1], [1, 0], [-1, 0], [0, 1]].find(([dx, dy]) => mapa[ay + dy] && mapa[ay + dy][ax + dx] === 0) || [0, -1];
     J.x = ax + 0.5 + lado[0]; J.y = ay + 0.5 + lado[1]; J.a = Math.atan2(lado[1], lado[0]);
     J.z = hChao(J.x, J.y); J.vz = 0; J.noChao = true; ultimaCasa = (J.x | 0) + ',' + (J.y | 0);
-    sons.portal();
-    mudarEstado('jogando', null); travarMouse();
-    avisar('Você subiu de volta para a cidade de cima!', 3);
   }
 
   // as pedras da charada: pise na ordem certa
@@ -1105,6 +1109,7 @@
   }
   function mudarEstado(e, painel) {
     estado = e; mostrar(painel);
+    if (e === 'inicio') mostrarSave();
     if (e !== 'jogando' && document.pointerLockElement) document.exitPointerLock();
     atacarSegurado = false; joyX = joyY = 0; joyId = null; olharId = null;
     if (e === 'video') { avisoTempo = 0; document.getElementById('aviso').style.opacity = 0; }
@@ -1135,10 +1140,10 @@
   function proximoNivel() {
     sons.portal();
     if (nivelAtual + 1 >= NIVEIS.length) { videoFinal(); return; }
-    carregarNivel(nivelAtual + 1); guardarInventario(); telaFase();
+    carregarNivel(nivelAtual + 1); guardarInventario(); salvarJogo(); telaFase();
   }
   function recomecarFase() { restaurarInventario(); carregarNivel(nivelAtual); telaFase(); }
-  function pausar() { if (estado === 'jogando') { mudarEstado('pausa', 'tela-pausa'); if (ac) ac.suspend(); } }
+  function pausar() { if (estado === 'jogando') { salvarJogo(); mudarEstado('pausa', 'tela-pausa'); if (ac) ac.suspend(); } }
   function continuar() { iniciarSom(); mudarEstado('jogando', null); }
   function perder() { mudarEstado('derrota', 'tela-derrota'); }
   // o vídeo do final: conserta o avião, vende tudo, vira bilionário e compra a mansão
@@ -1150,6 +1155,7 @@
     const min = Math.floor(tempoTotal / 60), seg = Math.floor(tempoTotal % 60);
     document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal} · Perguntas certas: ${quizCertos} de ${quizFeitos} · Nível ${J.nivel} · Dinheiro: $${J.dinheiro}`;
     sons.vitoria();
+    apagarSave();   // o jogo acabou: da próxima vez começa do zero
     mudarEstado('vitoria', 'tela-vitoria');
   }
 
@@ -1161,6 +1167,13 @@
   }
   const clique = (id, f) => document.getElementById(id).addEventListener('click', () => { iniciarSom(); f(); });
   clique('btn-jogar', novoJogo);
+  clique('btn-continuar-jogo', continuarJogo);
+  const btnSalvar = document.getElementById('btn-salvar');
+  clique('btn-salvar', () => {
+    const ok = salvarJogo();
+    btnSalvar.textContent = ok ? 'Jogo salvo! ✓' : 'Não deu para salvar neste aparelho';
+    setTimeout(() => { btnSalvar.textContent = '💾 Salvar jogo'; }, 2000);
+  });
   clique('btn-como-jogar', () => mostrar('tela-como-jogar'));
   clique('btn-voltar-inicio', () => mostrar('tela-inicio'));
   clique('btn-comecar-fase', () => {
@@ -1223,12 +1236,92 @@
     if (document.hidden) { pausar(); if (ac) ac.suspend(); }
   });
 
+  // ------------------------------------------------------------------ Salvar o jogo
+  // Fica guardado só neste aparelho (no navegador). Nada vai para a internet.
+  // O jogo salva sozinho a cada 20 segundos, ao pausar e ao começar uma fase nova.
+  const CHAVE_SAVE = 'cidade-save-v1';
+  let tempoSalvar = 0;
+  function salvarJogo() {
+    if (!def) return false;
+    // se você está na cidade de baixo, guarda a cidade de cima e você volta ao lado do alçapão
+    const s = superficie || { visto, monstros, itens, pedrasQuiz, baus, procuras, sarcofagos, espinhos, placas, alavancas, portao, glifos, alcapao, abertos, tempoFase, avisouNoite, artefatos: J.artefatos, precisa: J.precisa, chave: J.chave };
+    const dados = {
+      v: 1, nivel: nivelAtual, embaixo: !!superficie, pos: superficie ? null : { x: J.x, y: J.y, a: J.a },
+      lugar: {
+        visto: s.visto.map(l => Array.from(l)), monstros: s.monstros.filter(m => !m.morrendo), itens: s.itens, pedras: s.pedrasQuiz, baus: s.baus,
+        procuras: s.procuras, sarcofagos: s.sarcofagos, espinhos: s.espinhos, placas: s.placas, alavancas: s.alavancas, portao: s.portao,
+        glifos: s.glifos, alcapao: s.alcapao, abertos: s.abertos, tempoFase: s.tempoFase, avisouNoite: s.avisouNoite,
+        artefatos: s.artefatos, precisa: s.precisa, chave: s.chave, alavIdx: superficie ? 0 : alavIdx, glifoIdx: superficie ? s.glifos.length : glifoIdx,
+      },
+      J: { dinheiro: J.dinheiro, vida: J.vida, vidaMax: J.vidaMax, nivel: J.nivel, xp: J.xp, forca: J.forca, hab: J.hab, arma: J.arma, tem: J.tem, mun: J.mun },
+      tesouroPego, tempoTotal, derrotados, artefatosTotal, quizCertos, quizFeitos, guardado,
+    };
+    try {
+      // os desenhos 3D (o "modelo" e o brilho de cada coisa) não são guardados: o jogo refaz quando carrega
+      const so3D = v => v && typeof v === 'object' && (v.isObject3D || v.isMaterial || v.isTexture);
+      localStorage.setItem(CHAVE_SAVE, JSON.stringify(dados, function (k, v) { return k === 'modelo' || so3D(this[k]) ? undefined : v; }));
+      return true;
+    } catch (e) {
+      console.warn('Não deu para salvar o jogo neste aparelho:', e);
+      return false;
+    }
+  }
+  function lerSave() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(CHAVE_SAVE)); } catch (e) { d = null; }   // sem memória no navegador ou save estragado: começa do zero
+    return d && d.v === 1 && NIVEIS[d.nivel] ? d : null;
+  }
+  function apagarSave() {
+    try { localStorage.removeItem(CHAVE_SAVE); } catch (e) { console.warn('Não deu para apagar o save:', e); }
+  }
+  function mostrarSave() {
+    const d = lerSave();
+    const btnCont = document.getElementById('btn-continuar-jogo'), info = document.getElementById('info-save');
+    btnCont.classList.toggle('escondido', !d); info.classList.toggle('escondido', !d);
+    const btnJogar = document.getElementById('btn-jogar');
+    btnJogar.textContent = d ? 'Jogo novo' : 'Jogar';
+    btnJogar.classList.toggle('grande', !d);
+    if (d) info.textContent = `Jogo salvo: ${d.embaixo ? 'Cidade Subterrânea' : NIVEIS[d.nivel].nome} · Nível ${d.J.nivel} · 💰 $${d.J.dinheiro}`;
+  }
+  function continuarJogo() {
+    const d = lerSave();
+    if (!d) { novoJogo(); return; }
+    const j = d.J;
+    J.dinheiro = j.dinheiro; J.vidaMax = j.vidaMax; J.nivel = j.nivel; J.xp = j.xp; J.forca = j.forca; J.hab = { ...j.hab };
+    J.arma = j.arma; J.tem = { ...j.tem }; J.mun = { ...j.mun };
+    J.vida = Math.max(j.vida, j.vidaMax * 0.6);   // volta com pelo menos um pouco mais de metade da vida
+    subidasPendentes = 0;
+    tesouroPego = d.tesouroPego; tempoTotal = d.tempoTotal; derrotados = d.derrotados; artefatosTotal = d.artefatosTotal;
+    quizCertos = d.quizCertos; quizFeitos = d.quizFeitos; guardado = d.guardado;
+    carregarNivel(d.nivel);
+    // tudo o que já tinha acontecido na fase
+    const L = d.lugar;
+    visto = L.visto.map(l => Uint8Array.from(l));
+    monstros = L.monstros; itens = L.itens; pedrasQuiz = L.pedras; baus = L.baus; procuras = L.procuras;
+    sarcofagos = L.sarcofagos; espinhos = L.espinhos; placas = L.placas; alavancas = L.alavancas;
+    portao = L.portao; glifos = L.glifos; alcapao = L.alcapao; abertos = L.abertos;
+    tempoFase = L.tempoFase; avisouNoite = L.avisouNoite; alavIdx = L.alavIdx; glifoIdx = L.glifoIdx;
+    J.artefatos = L.artefatos; J.precisa = L.precisa; J.chave = L.chave;
+    if (portao && portao.estado !== 'fechado') { portao.estado = 'fechado'; portao.pronto = true; }
+    M.carregarNivel(def, mapa, entidades(), alturas);
+    for (const [x, y] of abertos) { mapa[y][x] = 0; M.abrirBloco(x, y); }
+    if (d.embaixo && alcapao) aoLadoDoAlcapao();
+    else { J.x = d.pos.x; J.y = d.pos.y; J.a = d.pos.a; J.z = hChao(J.x, J.y); J.vz = 0; J.noChao = true; }
+    tempoSalvar = 0;
+    telaFase();
+  }
+
   // ------------------------------------------------------------------ Laço principal
   carregarNivel(0); // a fase 1 aparece ao fundo da tela inicial
+  mostrarSave();
   let antes = performance.now();
   function quadro(agora) {
     const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
-    if (estado === 'jogando') atualizar(dt);
+    if (estado === 'jogando') {
+      atualizar(dt);
+      tempoSalvar += dt;
+      if (tempoSalvar > 20 && estado === 'jogando') { tempoSalvar = 0; salvarJogo(); }
+    }
     else if (estado === 'inicio') J.a += dt * 0.15;
     tempoVideo3D = estado === 'video' ? Abertura.atualizar(dt, { tom, chiado, tesouro: sons.tesouro, vitoria: sons.vitoria }) : null;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz' || estado === 'nivel';
@@ -1242,5 +1335,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, get procuras() { return procuras; }, get glifos() { return glifos; }, get alcapao() { return alcapao; }, get superficie() { return superficie; }, get tesouroPego() { return tesouroPego; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, get procuras() { return procuras; }, get glifos() { return glifos; }, get alcapao() { return alcapao; }, get superficie() { return superficie; }, get tesouroPego() { return tesouroPego; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel, salvarJogo, lerSave, get abertos() { return abertos; } };
 })();
