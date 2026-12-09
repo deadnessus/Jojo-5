@@ -66,6 +66,7 @@
   <div id="botoes-topo" class="escondido">
     <button id="btn-binoculos" type="button" aria-label="Binóculo">🔭</button>
     <button id="btn-lanterna" type="button" aria-label="Lanterna">🔦</button>
+    <button id="btn-mapa-tesouro" class="escondido" type="button" aria-label="Mapa do tesouro">📜</button>
     <button id="btn-mapa" type="button" aria-label="Mapa">🗺️</button>
     <button id="btn-pausar" type="button" aria-label="Pausar">⏸️</button>
   </div>
@@ -95,7 +96,7 @@
           <b>Espaço</b>: pular<br>
           <b>1 2 3 4</b> ou <b>Q</b>: trocar arma<br>
           <b>Botão direito</b> ou <b>E</b>: mirar 🎯<br>
-          <b>F</b>: lanterna 🔦 &nbsp; <b>B</b>: binóculo 🔭<br>
+          <b>F</b>: lanterna 🔦 &nbsp; <b>B</b>: binóculo 🔭 &nbsp; <b>T</b>: mapa do tesouro 📜<br>
           <b>M</b>: mapa &nbsp; <b>P</b>: pausar</p>
         </div>
         <div>
@@ -109,7 +110,7 @@
       <p>Cuidado com as <b>armadilhas</b>: espinhos saem do chão (passe quando descerem) e placas no chão disparam dardos das paredes. Os monstros saem dos <b>sarcófagos</b>. Na pirâmide, puxe as <b>alavancas</b> na ordem que o mural mostra.</p>
       <p>🤫 Dizem que uma casa perto do portão da cidade guarda um segredo... leia o que está escrito nas paredes!</p>
       <p>Derrote monstros para ganhar <b>XP</b> e <b>subir de nível</b>. A cada nível você escolhe um poder: mais força, mais vida ou uma habilidade especial.</p>
-      <p>Quando aparecer o botão <b>🔍 Procurar</b> (nos destroços do avião e em algumas ruínas), fique parado 5 segundos: você pode achar uma caixa amarela com dinheiro. Os artefatos também valem dinheiro!</p>
+      <p>Quando aparecer o botão <b>🔍 Procurar</b> (nos destroços do avião e em algumas ruínas), fique parado 5 segundos: você pode achar uma caixa amarela com dinheiro. A dos destroços do avião também tem um <b>mapa do tesouro</b> 📜. Os artefatos também valem dinheiro!</p>
       <p>💾 O jogo <b>salva sozinho</b> neste aparelho. Na próxima vez, toque em <b>Continuar</b> para voltar de onde parou.</p>
       <p>Abra os <b>baús</b> para ganhar balas, flechas e vida. Quando escurecer, ligue a <b>lanterna</b>.</p>
       <p>Pegue <b>armas</b>: pistola, arco e o Cajado do Sol. Pegue <b>artefatos</b> 🏺 e chegue ao <b>portal azul</b>. As portas abrem sozinhas quando você chega perto.</p>
@@ -129,6 +130,15 @@
       <h2 id="fase-nome">A Cidade Escondida</h2>
       <p id="fase-objetivo"></p>
       <button id="btn-comecar-fase" class="grande" type="button">Começar</button>
+    </div>
+  </section>
+
+  <section id="tela-mapa-tesouro" class="painel escondido">
+    <div class="cartao cartao-mapa">
+      <p id="mapa-tesouro-titulo" class="sub">📜 Dentro da caixa amarela tinha um mapa velho!</p>
+      <canvas id="mapa-tesouro" width="640" height="560"></canvas>
+      <p id="mapa-tesouro-texto" class="dica"></p>
+      <button id="btn-guardar-mapa" class="grande" type="button">Guardar o mapa</button>
     </div>
   </section>
 

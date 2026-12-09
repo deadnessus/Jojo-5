@@ -1790,6 +1790,10 @@ window.Mundo3D = (() => {
     peca(caixa(0.4, 0.05, 0.3), matCaixaAm, 0, 0.025, 0.15, tampa);
     for (let i = 0; i < 4; i++) peca(tubo(0.05, 0.05, 0.015, 12), OURO_R, -0.1 + (i % 2) * 0.12, 0.25 + i * 0.012, -0.03 + (i > 1) * 0.06, g); // moedas
     const notas = peca(caixa(0.16, 0.012, 0.08), new T.MeshLambertMaterial({ color: 0x6ab060 }), 0.08, 0.245, 0.04, g); notas.rotation.y = 0.4;
+    if (p.mapa) {   // um mapa velho enrolado, de papel, com uma fitinha vermelha
+      const rolo = peca(tubo(0.035, 0.035, 0.26, 12), new T.MeshLambertMaterial({ color: 0xe3cc96 }), -0.06, 0.27, 0.05, g); rolo.rotation.z = Math.PI / 2; rolo.rotation.y = -0.3;
+      const fita = peca(tubo(0.038, 0.038, 0.025, 12), new T.MeshLambertMaterial({ color: 0xb01a10 }), -0.06, 0.27, 0.05, g); fita.rotation.z = Math.PI / 2; fita.rotation.y = -0.3;
+    }
     const b = brilho(0xfff070, 1.2, 0.7); b.position.y = 0.45; g.add(b);
     nivel.add(g); prepararSombras(g);
     caixasAm.push({ g, tampa, b, t: 0 });

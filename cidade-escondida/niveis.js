@@ -34,7 +34,7 @@ const NIVEIS = [
     placa: { x: 34.95, y: 57.6, texto: ['Se você quer um artefato,', 'vá para a', 'CIDADE ESCONDIDA!'] },   // escrito numa pedra no chão, na frente do portão   // onde o seu avião caiu (no vídeo de abertura)
     // lugares onde dá para procurar (5 segundos) e achar uma caixa amarela com dinheiro
     procurar: [
-      { x: 36.2, y: 59.8, dinheiro: 40, nome: 'nos destroços do avião' },
+      { x: 36.2, y: 59.8, dinheiro: 40, nome: 'nos destroços do avião', mapa: true },   // esta caixa tem o mapa do tesouro
       { x: 4.5, y: 27.5, dinheiro: 15, nome: 'nas ruínas' },
       { x: 47.5, y: 31.5, dinheiro: 25, nome: 'nas ruínas' },
       { x: 9.5, y: 41.5, dinheiro: 20, nome: 'nas ruínas' },

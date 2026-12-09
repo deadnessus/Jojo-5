@@ -138,6 +138,7 @@
   const TILE = { '#': 1, M: 2, T: 3, G: 4, D: 5, L: 6, E: 7, S: 8, P: 9, R: 10, Y: 11, A: 12, O: 13, K: 14, '^': 0, X: 15, J: 15, I: 16, '*': 17, U: 18 };
 
   function inventarioInicial() {
+    J.mapaTesouro = null;
     J.dinheiro = 0; J.vida = 100; J.vidaMax = 100; J.nivel = 1; J.xp = 0; J.forca = 0; J.hab = {}; subidasPendentes = 0; J.arma = 'espada';
     J.tem = { espada: true, pistola: false, arco: false, cajado: false };
     J.mun = { balas: 0, flechas: 0, cristais: 0 };
@@ -325,6 +326,7 @@
       if (e.code === 'KeyF' || e.code === 'KeyL') alternarLanterna();
       if (e.code === 'KeyB') alternarBinoculos();
       if (e.code === 'KeyR') comecarProcura();
+      if (e.code === 'KeyT' && J.mapaTesouro && nivelAtual === 0 && !superficie) abrirMapaTesouro(false);   // T de tesouro
       if (e.code === 'KeyP' || e.code === 'Escape') pausar();
     } else if (estado === 'pausa' && (e.code === 'KeyP')) continuar();
     else if (estado === 'video') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { Abertura.pular(); e.preventDefault(); } }
@@ -553,7 +555,9 @@
       J.artefatos++; artefatosTotal++; sons.tesouro();
       const valor = VALOR_ARTEFATO[it.nome] || 100; J.dinheiro += valor;
       const falta = J.precisa - J.artefatos;
-      avisar(`Você achou ${NOMES[it.nome]}! Vale $${valor}.` + (falta > 0 ? ` Faltam ${falta}.` : ' Agora siga em frente!'), 3);
+      const doMapa = J.mapaTesouro && Math.hypot(J.mapaTesouro.x - it.x, J.mapaTesouro.y - it.y) < 0.1;
+      if (doMapa) { J.mapaTesouro = null; atualizarVisibilidade(); }
+      avisar((doMapa ? 'O mapa estava certo! ' : '') + `Você achou ${NOMES[it.nome]}! Vale $${valor}.` + (falta > 0 ? ` Faltam ${falta}.` : ' Agora siga em frente!'), 3);
     } else if (it.tipo === 'arma') {
       J.tem[it.nome] = true; J.arma = it.nome; sons.tesouro();
       if (it.nome === 'arco') J.mun.flechas += 12;
@@ -677,7 +681,12 @@
       const p = procurando.p; procurando = null; p.achou = true;
       J.dinheiro += p.dinheiro; hudAntes = '';
       M.caixaAmarela(p); sons.bau();
-      avisar(`Você achou uma caixa amarela! Dentro tinha um pouco de dinheiro: $${p.dinheiro} 💰`, 3.5);
+      const alvo = p.mapa && artefatoMaisPerto(p.x, p.y);
+      if (alvo) {
+        J.mapaTesouro = { x: alvo.x, y: alvo.y, nome: alvo.nome, de: [p.x, p.y], dinheiro: p.dinheiro };
+        mostrarMapa = true;   // o mapa do canto aparece para mostrar o X
+        abrirMapaTesouro(true);
+      } else avisar(`Você achou uma caixa amarela! Dentro tinha um pouco de dinheiro: $${p.dinheiro} 💰`, 3.5);
     }
   }
   btnProcurar.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); comecarProcura(); }, { passive: false });
@@ -950,6 +959,78 @@
     }
   }
 
+  // ------------------------------------------------------------------ Mapa do tesouro
+  function artefatoMaisPerto(x, y) {
+    let melhor = null, dm = 1e9;
+    for (const it of itens) if (it.tipo === 'artefato') { const d = Math.hypot(it.x - x, it.y - y); if (d < dm) { dm = d; melhor = it; } }
+    return melhor;
+  }
+  // o caminho pelas ruas (procura o caminho mais curto andando)
+  function caminho(x0, y0, x1, y1) {
+    const ini = (y0 | 0) * mapaW + (x0 | 0), fim = (y1 | 0) * mapaW + (x1 | 0);
+    const veio = new Int32Array(mapaW * mapaH).fill(-1); veio[ini] = ini;
+    const fila = [ini];
+    const passa = t => t === 0 || t === 5 || t === 13 || t === 8;   // chão, porta, portão, passagem
+    for (let i = 0; i < fila.length && veio[fim] < 0; i++) {
+      const k = fila[i], x = k % mapaW, y = (k / mapaW) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, nk = ny * mapaW + nx;
+        if (nx < 0 || ny < 0 || nx >= mapaW || ny >= mapaH || veio[nk] >= 0 || !passa(mapa[ny][nx])) continue;
+        veio[nk] = k; fila.push(nk);
+      }
+    }
+    if (veio[fim] < 0) return [];
+    const pts = []; for (let k = fim; k !== ini; k = veio[k]) pts.push([k % mapaW + 0.5, ((k / mapaW) | 0) + 0.5]);
+    pts.push([x0, y0]); return pts.reverse();
+  }
+  function desenharMapaTesouro() {
+    const cv2 = document.getElementById('mapa-tesouro'), g = cv2.getContext('2d');
+    const W = cv2.width, H = cv2.height, m = J.mapaTesouro;
+    // papel velho
+    g.fillStyle = '#e3cc96'; g.fillRect(0, 0, W, H);
+    let semente = 7; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '150,100,40' : '255,240,200'},${0.05 + rnd() * 0.1})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, 10 + rnd() * 60, 0, 7); g.fill(); }
+    const borda = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.62);
+    borda.addColorStop(0, 'rgba(90,50,10,0)'); borda.addColorStop(1, 'rgba(90,50,10,0.75)'); g.fillStyle = borda; g.fillRect(0, 0, W, H);
+    // a cidade
+    const mx = 30, my = 34, c = Math.min((W - 2 * mx) / mapaW, (H - my - 20) / mapaH);
+    const ox = (W - c * mapaW) / 2, oy = my;
+    const px = x => ox + x * c, py = y => oy + y * c;
+    for (let y = 0; y < mapaH; y++) for (let x = 0; x < mapaW; x++) {
+      const t = mapa[y][x];
+      if (t === 0 || t === 8) continue;
+      if (t === 12) { g.fillStyle = 'rgba(60,90,30,0.45)'; g.beginPath(); g.arc(px(x + 0.5), py(y + 0.5), c * 0.55, 0, 7); g.fill(); continue; }   // árvore
+      g.fillStyle = t === 9 || t === 14 ? 'rgba(120,70,20,0.55)' : t === 13 ? 'rgba(150,40,20,0.8)' : 'rgba(80,50,20,0.7)';
+      g.fillRect(px(x), py(y), c + 0.3, c + 0.3);
+    }
+    // o caminho, do avião até o X
+    const pts = caminho(m.de[0], m.de[1], m.x, m.y);
+    g.strokeStyle = '#b01a10'; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineCap = 'round';
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(px(x), py(y)) : g.moveTo(px(x), py(y)))); g.stroke(); g.setLineDash([]);
+    // o avião e o X
+    g.font = `${Math.round(c * 3)}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('✈️', px(m.de[0]), py(m.de[1]));
+    const r = c * 1.6; g.strokeStyle = '#c01000'; g.lineWidth = 6;
+    linha(g, px(m.x) - r, py(m.y) - r, px(m.x) + r, py(m.y) + r); linha(g, px(m.x) + r, py(m.y) - r, px(m.x) - r, py(m.y) + r);
+    // você está aqui
+    g.fillStyle = '#1a4ad0'; g.beginPath(); g.arc(px(J.x), py(J.y), Math.max(4, c * 0.7), 0, 7); g.fill();
+    // título e norte
+    g.fillStyle = '#4a2a0a'; g.font = 'bold 26px Georgia, serif'; g.fillText('Mapa do Tesouro', W / 2, 20);
+    g.font = 'bold 18px Georgia, serif'; g.fillText('N', W - 34, 46); g.strokeStyle = '#4a2a0a'; g.lineWidth = 2; linha(g, W - 34, 56, W - 34, 86); linha(g, W - 44, 71, W - 24, 71);
+  }
+  function abrirMapaTesouro(primeiraVez) {
+    if (!J.mapaTesouro) return;
+    desenharMapaTesouro();
+    document.getElementById('mapa-tesouro-titulo').textContent = primeiraVez ? `📜 Dentro da caixa amarela tinha $${J.mapaTesouro.dinheiro} e um mapa velho!` : '📜 O mapa do tesouro';
+    document.getElementById('mapa-tesouro-texto').textContent = `O X marca onde está ${NOMES[J.mapaTesouro.nome]}. A bolinha azul é você. O X também aparece no mapa do canto. Para ver este mapa de novo: botão 📜 ou tecla T.`;
+    mudarEstado('mapaTesouro', 'tela-mapa-tesouro');
+  }
+  function guardarMapaTesouro() {
+    if (estado !== 'mapaTesouro') return;
+    mudarEstado('jogando', null); travarMouse();
+    avisar('Siga o caminho vermelho até o X! 📜', 3);
+  }
+
   // Mapa pequeno do canto
   const mctx = document.getElementById('mapa').getContext('2d');
   function desenharMapa() {
@@ -961,6 +1042,13 @@
       const t = mapa[y][x];
       mctx.fillStyle = t === 0 ? '#4a3a26' : t === 7 ? '#40e0ff' : t === 5 || t === 6 ? '#c08030' : t === 9 ? '#e0b040' : t === 10 ? '#8a8a96' : t === 11 ? '#ff9a50' : t === 12 ? '#2f6a2a' : t === 13 ? '#c08030' : t === 14 ? '#e0b040' : t === 15 ? '#d8c8a8' : t === 16 ? '#ff9a50' : t === 17 ? '#60e0ff' : t === 18 ? '#ffffff' : '#b89a64';
       mctx.fillRect(x * c, y * c, c, c);
+    }
+    // o X do mapa do tesouro (só na cidade de cima)
+    if (J.mapaTesouro && !superficie && nivelAtual === 0) {
+      const tx = J.mapaTesouro.x * c, ty = J.mapaTesouro.y * c, r = Math.max(4, c * 1.4);
+      const pisca = 0.6 + 0.4 * Math.sin(performance.now() / 180);
+      mctx.strokeStyle = `rgba(255,40,30,${pisca})`; mctx.lineWidth = 3;
+      linha(mctx, tx - r, ty - r, tx + r, ty + r); linha(mctx, tx + r, ty - r, tx - r, ty + r);
     }
     mctx.fillStyle = '#ff4030';
     mctx.beginPath(); mctx.arc(J.x * c, J.y * c, Math.max(2, c * 0.4), 0, Math.PI * 2); mctx.fill();
@@ -1097,12 +1185,13 @@
   document.getElementById('btn-poder-habilidade').addEventListener('click', () => escolherPoder('especial'));
 
   // ------------------------------------------------------------------ Telas
-  const paineis = ['tela-video', 'tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-quiz', 'tela-nivel', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
+  const paineis = ['tela-video', 'tela-inicio', 'tela-como-jogar', 'tela-fase', 'tela-mapa-tesouro', 'tela-quiz', 'tela-nivel', 'tela-pausa', 'tela-derrota', 'tela-vitoria'];
   function mostrar(id) { for (const p of paineis) document.getElementById(p).classList.toggle('escondido', p !== id); }
   function atualizarVisibilidade() {
     const jogando = estado === 'jogando';
     document.getElementById('hud').classList.toggle('escondido', !(jogando || estado === 'pausa' || estado === 'quiz' || estado === 'nivel'));
     document.getElementById('botoes-topo').classList.toggle('escondido', !jogando);
+    document.getElementById('btn-mapa-tesouro').classList.toggle('escondido', !(J.mapaTesouro && nivelAtual === 0 && !superficie));
     document.getElementById('toque').classList.toggle('escondido', !(jogando && usouToque));
     document.getElementById('mapa').classList.toggle('escondido', !(jogando && mostrarMapa));
     document.getElementById('mira').classList.toggle('escondido', !jogando);
@@ -1140,9 +1229,10 @@
   function proximoNivel() {
     sons.portal();
     if (nivelAtual + 1 >= NIVEIS.length) { videoFinal(); return; }
+    J.mapaTesouro = null;
     carregarNivel(nivelAtual + 1); guardarInventario(); salvarJogo(); telaFase();
   }
-  function recomecarFase() { restaurarInventario(); carregarNivel(nivelAtual); telaFase(); }
+  function recomecarFase() { restaurarInventario(); J.mapaTesouro = null; carregarNivel(nivelAtual); telaFase(); }
   function pausar() { if (estado === 'jogando') { salvarJogo(); mudarEstado('pausa', 'tela-pausa'); if (ac) ac.suspend(); } }
   function continuar() { iniciarSom(); mudarEstado('jogando', null); }
   function perder() { mudarEstado('derrota', 'tela-derrota'); }
@@ -1231,6 +1321,9 @@
   });
   clique('btn-pausar', pausar);
   clique('btn-mapa', alternarMapa);
+  clique('btn-mapa-tesouro', () => { if (estado === 'jogando') abrirMapaTesouro(false); });
+  clique('btn-guardar-mapa', guardarMapaTesouro);
+  addEventListener('keydown', e => { if (estado === 'mapaTesouro' && (e.code === 'Enter' || e.code === 'Escape' || e.code === 'Space')) { e.preventDefault(); guardarMapaTesouro(); } });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { pausar(); if (ac) ac.suspend(); }
@@ -1253,7 +1346,7 @@
         glifos: s.glifos, alcapao: s.alcapao, abertos: s.abertos, tempoFase: s.tempoFase, avisouNoite: s.avisouNoite,
         artefatos: s.artefatos, precisa: s.precisa, chave: s.chave, alavIdx: superficie ? 0 : alavIdx, glifoIdx: superficie ? s.glifos.length : glifoIdx,
       },
-      J: { dinheiro: J.dinheiro, vida: J.vida, vidaMax: J.vidaMax, nivel: J.nivel, xp: J.xp, forca: J.forca, hab: J.hab, arma: J.arma, tem: J.tem, mun: J.mun },
+      J: { mapaTesouro: J.mapaTesouro || null, dinheiro: J.dinheiro, vida: J.vida, vidaMax: J.vidaMax, nivel: J.nivel, xp: J.xp, forca: J.forca, hab: J.hab, arma: J.arma, tem: J.tem, mun: J.mun },
       tesouroPego, tempoTotal, derrotados, artefatosTotal, quizCertos, quizFeitos, guardado,
     };
     try {
@@ -1302,6 +1395,7 @@
     portao = L.portao; glifos = L.glifos; alcapao = L.alcapao; abertos = L.abertos;
     tempoFase = L.tempoFase; avisouNoite = L.avisouNoite; alavIdx = L.alavIdx; glifoIdx = L.glifoIdx;
     J.artefatos = L.artefatos; J.precisa = L.precisa; J.chave = L.chave;
+    J.mapaTesouro = j.mapaTesouro || null;
     if (portao && portao.estado !== 'fechado') { portao.estado = 'fechado'; portao.pronto = true; }
     M.carregarNivel(def, mapa, entidades(), alturas);
     for (const [x, y] of abertos) { mapa[y][x] = 0; M.abrirBloco(x, y); }
@@ -1335,5 +1429,5 @@
   requestAnimationFrame(quadro);
 
   // Para testes automáticos: permite conferir o estado sem mudar o jogo.
-  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, get procuras() { return procuras; }, get glifos() { return glifos; }, get alcapao() { return alcapao; }, get superficie() { return superficie; }, get tesouroPego() { return tesouroPego; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel, salvarJogo, lerSave, get abertos() { return abertos; } };
+  window.__cidade = { J, get estado() { return estado; }, get monstros() { return monstros; }, get itens() { return itens; }, get pedras() { return pedrasQuiz; }, get baus() { return baus; }, get sarcofagos() { return sarcofagos; }, get espinhos() { return espinhos; }, get placas() { return placas; }, get alavancas() { return alavancas; }, get tiros() { return tiros; }, get alturas() { return alturas; }, get portao() { return portao; }, get procuras() { return procuras; }, get glifos() { return glifos; }, get alcapao() { return alcapao; }, get superficie() { return superficie; }, get tesouroPego() { return tesouroPego; }, ganharXP, set tempoFase(v) { tempoFase = v; }, get mapa() { return mapa; }, carregarNivel, salvarJogo, lerSave, abrirMapaTesouro, get abertos() { return abertos; } };
 })();
