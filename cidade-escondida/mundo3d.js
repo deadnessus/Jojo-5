@@ -1246,7 +1246,12 @@ window.Mundo3D = (() => {
       }
       // tufos de grama em 3D na rua
       const tufos = [];
-      for (const [x, y] of foraCasa) for (let k = 0; k < 2; k++) if (rnd() < 0.8) tufos.push([x + 0.1 + rnd() * 0.8, y + 0.1 + rnd() * 0.8]);
+      const pl = def.placa;   // nada de capim em cima da pedra escrita
+      for (const [x, y] of foraCasa) for (let k = 0; k < 2; k++) if (rnd() < 0.8) {
+        const tx = x + 0.1 + rnd() * 0.8, tz = y + 0.1 + rnd() * 0.8;
+        if (pl && Math.abs(tx - pl.x) < 1.6 && Math.abs(tz - pl.y) < 1.0) continue;
+        tufos.push([tx, tz]);
+      }
       if (tufos.length && ceuAberto) {
         const g1 = new T.PlaneGeometry(0.4, 0.3).translate(0, 0.15, 0), g2 = g1.clone().rotateY(Math.PI / 2);
         const geoT = new T.BufferGeometry();
@@ -1580,26 +1585,28 @@ window.Mundo3D = (() => {
     } else chamas = null;
     for (const l of luzesExtra) tochas.push(l);
 
-    // placa de madeira na frente do portão
+    // pedra no chão, na frente do portão, com a frase talhada
     if (def.placa) {
       const { x, y, texto } = def.placa;
-      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const c = document.createElement('canvas'); c.width = 768; c.height = 384;
       const g2 = c.getContext('2d');
-      g2.drawImage(telaMadeira, 0, 0, 512, 256);
-      g2.fillStyle = 'rgba(60,30,10,0.25)'; g2.fillRect(0, 0, 512, 256);
-      g2.strokeStyle = '#3a1e08'; g2.lineWidth = 14; g2.strokeRect(7, 7, 498, 242);
+      g2.fillStyle = '#9a9286'; g2.fillRect(0, 0, 768, 384);
+      for (let i = 0; i < 900; i++) { g2.fillStyle = `rgba(${Math.random() < 0.5 ? '40,36,30' : '230,225,210'},${Math.random() * 0.18})`; g2.fillRect(Math.random() * 768, Math.random() * 384, 2 + Math.random() * 6, 2 + Math.random() * 4); }
+      for (let i = 0; i < 10; i++) { g2.fillStyle = `rgba(70,120,40,${0.25 + Math.random() * 0.3})`; g2.beginPath(); g2.arc(Math.random() * 768, Math.random() < 0.5 ? Math.random() * 40 : 344 + Math.random() * 40, 10 + Math.random() * 25, 0, 7); g2.fill(); }
+      g2.strokeStyle = 'rgba(50,42,32,0.6)'; g2.lineWidth = 2; for (let i = 0; i < 5; i++) { let px = Math.random() * 768, py = Math.random() * 384; g2.beginPath(); g2.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (Math.random() - 0.5) * 60; py += (Math.random() - 0.5) * 40; g2.lineTo(px, py); } g2.stroke(); }
+      g2.strokeStyle = 'rgba(40,34,26,0.7)'; g2.lineWidth = 6; g2.strokeRect(22, 22, 724, 340);
       g2.textAlign = 'center'; g2.textBaseline = 'middle';
       texto.forEach((linha, i) => {
-        const grande = i === texto.length - 1;
-        g2.font = `bold ${grande ? 52 : 38}px Trebuchet MS, sans-serif`;
-        g2.fillStyle = 'rgba(0,0,0,0.5)'; g2.fillText(linha, 258, 58 + i * 62 + (grande ? 8 : 0) + 3, 470);
-        g2.fillStyle = grande ? '#ffd040' : '#fff3d0'; g2.fillText(linha, 256, 58 + i * 62 + (grande ? 8 : 0), 470);
+        const grande = i === texto.length - 1, yy = 92 + i * 96 + (grande ? 10 : 0);
+        g2.font = `bold ${grande ? 78 : 56}px Georgia, serif`;
+        g2.fillStyle = 'rgba(255,250,235,0.45)'; g2.fillText(linha, 386, yy + 3, 700);   // a borda clara do corte
+        g2.fillStyle = '#2a2219'; g2.fillText(linha, 384, yy, 700);                       // letra funda, talhada na pedra
       });
-      const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; descartar.push(tx);
-      const frente = new T.MeshLambertMaterial({ map: tx }); descartar.push(frente);
-      const placa = new T.Group(); placa.position.set(x, 0, y); placa.rotation.y = 0.12; nivel.add(placa);
-      peca(caixa(1.7, 0.85, 0.08), [matMadeira, matMadeira, matMadeira, matMadeira, frente, matMadeira], 0, 1.35, 0, placa);
-      for (const sx of [-0.6, 0.6]) peca(caixa(0.1, 1.4, 0.1), matMadeira, sx, 0.7, -0.06, placa);
+      const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; descartar.push(tx);
+      const topo = relevo(new T.MeshLambertMaterial({ map: tx }), 2); descartar.push(topo);
+      const lado = new T.MeshLambertMaterial({ color: 0x7a7266 }); descartar.push(lado);
+      const pedra = new T.Mesh(caixa(2.6, 0.1, 1.3), [lado, lado, topo, lado, lado, lado]);
+      pedra.position.set(x, 0.05, y); pedra.rotation.y = 0.03; nivel.add(pedra);
     }
     // destroços do avião que caiu (soltando fumaça)
     if (def.destrocos) {
