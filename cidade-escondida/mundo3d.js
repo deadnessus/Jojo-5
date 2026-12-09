@@ -786,7 +786,7 @@ window.Mundo3D = (() => {
   function pessoa3D(o = {}) {
     const g = new T.Group();
     const calca = new T.MeshLambertMaterial({ color: 0x2a2a40 }), pele = new T.MeshLambertMaterial({ color: 0xf0c090 });
-    const camisa = new T.MeshLambertMaterial({ color: o.explorador ? 0xc8a868 : 0xeeeef4 });
+    const camisa = new T.MeshLambertMaterial({ color: o.cor || (o.explorador ? 0xc8a868 : 0xeeeef4) });
     const pernas = [-0.11, 0.11].map(x => { const p = new T.Group(); p.position.set(x, 0.85, 0); peca(caixa(0.15, 0.85, 0.16), calca, 0, -0.42, 0, p); peca(caixa(0.16, 0.08, 0.26), PRETO, 0, -0.84, 0.05, p); g.add(p); return p; });
     peca(caixa(0.46, 0.62, 0.26), camisa, 0, 1.16, 0, g);
     if (!o.explorador) peca(caixa(0.07, 0.36, 0.02), VERMELHO, 0, 1.22, 0.14, g);
@@ -880,6 +880,7 @@ window.Mundo3D = (() => {
     const poeira = [];
     E.galpao = { aviao, poeira, tPoeira: 0 };
     for (const k in SET) E[k].x = SET[k];
+    construirFinal();
     E.corA = new T.Color(0xe8a070); E.corB = new T.Color(0x2a2030); E.corC = new T.Color(0x8ac8f0); E.nevoaC = new T.Fog(0x8ac8f0, 20, 60);
   }
   function estudioQuadro(t, dt) {
@@ -925,6 +926,173 @@ window.Mundo3D = (() => {
       if (v > 0 && v < 2 && C.tPoeira <= 0) { C.tPoeira = 0.08; const sp = brilho(0xc8b490, 0.4, 0.6); sp.material.blending = T.NormalBlending; sp.position.set(C.aviao.position.x - 1.6, 0.25, C.aviao.position.z + (Math.random() - 0.5)); estudio.add(sp); C.poeira.push({ sp, t: 0 }); }
       for (let i = C.poeira.length - 1; i >= 0; i--) { const d = C.poeira[i]; d.t += dt; d.sp.scale.setScalar(0.4 + d.t * 1.5); d.sp.material.opacity = Math.max(0, 0.6 - d.t * 0.5); if (d.t > 1.2) { estudio.remove(d.sp); C.poeira.splice(i, 1); } }
       cam.position.set(x2 + 1.5 + v * 2.2, 1.6 + Math.max(0, v - 1.2) * 1.2, 7.5); cam.lookAt(C.aviao.position.x, C.aviao.position.y + 0.3, C.aviao.position.z);
+    }
+  }
+  // ------------------------------------------------------------------ O vídeo do final (em 3D)
+  const SET_FINAL = { clareira: 300, loja: 400, mansao: 500 };
+  function textoDinamico(larg, alt) {
+    const c = document.createElement('canvas'); c.width = larg; c.height = alt;
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+    let antes = '';
+    sp.userData.escrever = (texto, corT, corF) => {
+      if (texto === antes) return; antes = texto;
+      const g2 = c.getContext('2d'); g2.clearRect(0, 0, larg, alt);
+      if (corF) { g2.fillStyle = corF; g2.strokeStyle = '#3a2a08'; g2.lineWidth = 8; g2.beginPath(); g2.roundRect(6, 6, larg - 12, alt - 12, 30); g2.fill(); g2.stroke(); }
+      g2.font = `bold ${alt * 0.55}px Trebuchet MS, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = corT;
+      g2.fillText(texto, larg / 2, alt / 2 + 4, larg - 40); t.needsUpdate = true;
+    };
+    return sp;
+  }
+  function arvoreSimples(x, z, k, pai) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(k);
+    peca(tubo(0.15, 0.22, 2.4, 6), MADEIRA, 0, 1.2, 0, g);
+    peca(forma('copaF', () => new T.IcosahedronGeometry(1.2, 0)), new T.MeshLambertMaterial({ color: 0x3a7a30, flatShading: true }), 0, 2.9, 0, g);
+    pai.add(g); return g;
+  }
+  function palmeira(x, z, pai) {
+    const g = new T.Group(); g.position.set(x, 0, z);
+    for (let i = 0; i < 6; i++) { const t = peca(tubo(0.12 - i * 0.008, 0.14 - i * 0.008, 0.6, 7), new T.MeshLambertMaterial({ color: 0x8a6a40 }), i * 0.06, 0.3 + i * 0.58, 0, g); t.rotation.z = -0.08; }
+    const folha = new T.MeshLambertMaterial({ color: 0x3a9a3a, side: T.DoubleSide });
+    for (let i = 0; i < 7; i++) { const f = new T.Mesh(forma('folhaP', () => new T.PlaneGeometry(0.5, 2.2)), folha); f.position.set(0.36, 3.6, 0); f.rotation.set(1.1, i / 7 * Math.PI * 2, 0, 'YXZ'); f.translateY(1.0); g.add(f); }
+    pai.add(g); return g;
+  }
+  function construirFinal() {
+    const F = E.final = {};
+    // --- clareira na selva: o avião sendo consertado
+    const x0 = SET_FINAL.clareira;
+    const grama = new T.Mesh(new T.PlaneGeometry(90, 60), new T.MeshLambertMaterial({ map: textura(telasChao.grama, 30, 20) })); grama.rotation.x = -Math.PI / 2; grama.position.set(x0 + 20, 0, 0); estudio.add(grama);
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * Math.PI * 2, r = 9 + (i % 3) * 2.5, ax = x0 + Math.cos(a) * r, az = Math.sin(a) * r * 0.8 - 2;
+      if (az > 2) continue;                       // a frente fica aberta para a câmera ver
+      arvoreSimples(ax, az, 1 + (i % 4) * 0.2, estudio);
+    }
+    for (let i = 0; i < 14; i++) arvoreSimples(x0 + 14 + i * 3.2, -6 - (i % 3) * 2.5, 1.2, estudio);   // a selva por onde o avião sai
+    const aviao = criarAviao(false, false); aviao.position.set(x0, 0.68, 0); aviao.rotation.y = Math.PI / 2; estudio.add(aviao);
+    F.pecas = aviao.children.map((p, i) => ({ p, pos: p.position.clone(), rot: p.rotation.clone(), dx: (Math.sin(i * 7.1)) * 2.2, dy: -0.6 + Math.abs(Math.cos(i * 3.3)) * 0.4, dz: Math.cos(i * 5.3) * 2.2, rr: Math.sin(i * 2.7) * 2.5, at: 0.2 + (i % 8) * 0.55 }));
+    const voce = pessoa3D({ explorador: true }); voce.position.set(x0 - 0.6, 0, 1.6); voce.rotation.y = Math.PI; estudio.add(voce);
+    const braco = voce.userData.bracos[1]; peca(caixa(0.04, 0.3, 0.04), MADEIRA, 0, -0.62, 0.12, braco); peca(caixa(0.14, 0.07, 0.07), matMotor, 0, -0.76, 0.12, braco);
+    F.faiscas = []; for (let i = 0; i < 6; i++) { const f = brilho(0xffe070, 0.18, 0); estudio.add(f); F.faiscas.push(f); }
+    const avioaVoo = criarAviao(false, true); avioaVoo.visible = false; avioaVoo.position.set(x0, 0.68, 0); avioaVoo.rotation.y = Math.PI / 2; estudio.add(avioaVoo);
+    const bau = new T.Group(); peca(caixa(0.5, 0.3, 0.35), OURO_R, 0, 0, 0, bau); bau.position.set(0, 0.25, -0.7); avioaVoo.add(bau);   // os tesouros amarrados atrás
+    Object.assign(F, { aviao, voce, braco, avioaVoo });
+    // --- a loja de antiguidades
+    const x1 = SET_FINAL.loja;
+    const piso = new T.Mesh(new T.PlaneGeometry(14, 10), new T.MeshLambertMaterial({ map: textura(telaMadeira, 8, 6) })); piso.rotation.x = -Math.PI / 2; piso.position.set(x1, 0, 0); estudio.add(piso);
+    const paredeL = new T.Mesh(caixa(14, 5, 0.2), new T.MeshLambertMaterial({ color: 0x7a3a28 })); paredeL.position.set(x1, 2.5, -3); estudio.add(paredeL);
+    for (let r = 0; r < 3; r++) { peca(caixa(9, 0.08, 0.5), MADEIRA, x1, 1.2 + r * 1.1, -2.7, estudio); for (let i = 0; i < 9; i++) { const v = peca(forma('vaso', () => new T.LatheGeometry([[0, 0], [0.12, 0.02], [0.15, 0.15], [0.08, 0.3], [0.1, 0.36], [0, 0.36]].map(([a, b]) => new T.Vector2(a, b)), 10)), [OURO_V, LAPIS, CORNAL, TURQ][(i + r) % 4], x1 - 4 + i, 1.24 + r * 1.1, -2.7, estudio); v.scale.setScalar(0.9 + (i % 3) * 0.2); } }
+    peca(caixa(6, 1.0, 1.2), MADEIRA, x1, 0.5, 0, estudio);                                                   // o balcão
+    peca(caixa(6.1, 0.08, 1.3), new T.MeshPhongMaterial({ color: 0x3a1a0a, shininess: 60 }), x1, 1.04, 0, estudio);
+    const comprador = pessoa3D({ cor: 0x2a4a8a }); comprador.position.set(x1 + 0.3, 0, -1.1); estudio.add(comprador);
+    peca(bola(0.05, 8), new T.MeshLambertMaterial({ color: 0x333333 }), x1 + 0.3 + 0.05, 1.67, -0.95, estudio);   // óculos (monóculo)
+    const nomes = ['idolo', 'escaravelho', 'amuleto', 'mascara', 'cetro', 'olho', 'coroa'];
+    F.artefatosLoja = nomes.map((n, i) => { const g = new T.Group(); modelosItem[n](g); g.scale.setScalar(2.2); g.position.set(x1 - 2.4 + i * 0.8, 1.45, 0.15); estudio.add(g); return g; });
+    F.notas = []; for (let i = 0; i < 18; i++) { const n = peca(caixa(0.36, 0.12, 0.2), new T.MeshLambertMaterial({ color: 0x5aa050 }), x1 - 2.6 + (i % 9) * 0.62, 1.14 + Math.floor(i / 9) * 0.13, 0.45, estudio); n.visible = false; F.notas.push(n); }
+    F.placar = textoDinamico(1024, 160); F.placar.position.set(x1, 3.4, 0); F.placar.scale.set(5.2, 0.8, 1); estudio.add(F.placar);
+    F.bilionario = textoSprite('BILIONÁRIO!', '#ffd030', '#2a1a08', 900); F.bilionario.position.set(x1, 2.45, 0.6); estudio.add(F.bilionario);
+    F.confete = []; const cores = [0xff4040, 0xffd030, 0x40c0ff, 0x60e060, 0xff60e0];
+    for (let i = 0; i < 40; i++) { const c = peca(caixa(0.06, 0.06, 0.01), new T.MeshBasicMaterial({ color: cores[i % 5] }), 0, 0, 0, estudio); c.visible = false; F.confete.push({ m: c, x: x1 - 3 + Math.random() * 6, z: -1 + Math.random() * 2, v: 0.6 + Math.random() * 0.8, f: Math.random() * 6 }); }
+    const luzLoja = new T.PointLight(0xffd8a0, 3, 12, 1.2); luzLoja.position.set(x1, 4, 2); estudio.add(luzLoja);
+    // --- a mansão
+    const x2 = SET_FINAL.mansao;
+    const gramado = new T.Mesh(new T.PlaneGeometry(80, 60), new T.MeshLambertMaterial({ map: textura(telasChao.grama, 30, 20), color: 0xb8e0a0 })); gramado.rotation.x = -Math.PI / 2; gramado.position.set(x2, 0, -6); estudio.add(gramado);
+    const caminho = new T.Mesh(new T.PlaneGeometry(2.4, 14), new T.MeshLambertMaterial({ color: 0xd8c8a8 })); caminho.rotation.x = -Math.PI / 2; caminho.position.set(x2, 0.01, 3); estudio.add(caminho);
+    const fachada = document.createElement('canvas'); fachada.width = 512; fachada.height = 256;
+    { const g2 = fachada.getContext('2d'); g2.fillStyle = '#f6efe0'; g2.fillRect(0, 0, 512, 256); for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) { const x = 18 + c * 62, y = 30 + r * 120; g2.fillStyle = '#ffffff'; g2.fillRect(x - 4, y - 4, 44, 78); g2.fillStyle = '#7ab8e8'; g2.fillRect(x, y, 36, 70); g2.fillStyle = '#ffffff'; g2.fillRect(x + 16, y, 4, 70); g2.fillRect(x, y + 33, 36, 4); g2.fillStyle = '#2a6a3a'; g2.fillRect(x - 12, y, 8, 70); g2.fillRect(x + 40, y, 8, 70); } }
+    const tf = new T.CanvasTexture(fachada); tf.colorSpace = T.SRGBColorSpace;
+    const parede = new T.MeshLambertMaterial({ map: tf }), branco = new T.MeshLambertMaterial({ color: 0xf6efe0 });
+    const telhado = new T.MeshLambertMaterial({ color: 0x8a3a2a });
+    const casa = new T.Group(); casa.position.set(x2, 0, -9); estudio.add(casa);
+    peca(caixa(16, 5, 6), [branco, branco, branco, branco, parede, branco], 0, 2.5, 0, casa);              // corpo principal (2 andares)
+    for (const sx of [-1, 1]) peca(caixa(5, 3.4, 5), [branco, branco, branco, branco, parede, branco], sx * 10.5, 1.7, 0.3, casa); // alas dos lados
+    const tel = peca(forma('telhado', () => new T.ConeGeometry(11.6, 2.6, 4)), telhado, 0, 6.3, 0, casa); tel.rotation.y = Math.PI / 4; tel.scale.set(1, 1, 0.42);
+    for (const sx of [-1, 1]) { const t2 = peca(forma('telhadoA', () => new T.ConeGeometry(3.8, 1.6, 4)), telhado, sx * 10.5, 4.2, 0.3, casa); t2.rotation.y = Math.PI / 4; }
+    peca(caixa(6, 0.3, 2.4), branco, 0, 5.1, 3.6, casa);                                                    // varanda (pórtico)
+    for (let i = 0; i < 6; i++) peca(tubo(0.22, 0.25, 5, 12), branco, -2.5 + i, 2.5, 4.4, casa);           // colunas
+    peca(caixa(1.6, 2.6, 0.1), OURO_R, 0, 1.3, 3.02, casa);                                                 // porta dourada
+    const triangulo = new T.Shape(); triangulo.moveTo(-3.3, 0); triangulo.lineTo(3.3, 0); triangulo.lineTo(0, 1.3); triangulo.lineTo(-3.3, 0);
+    const gTri = new T.ExtrudeGeometry(triangulo, { depth: 0.4, bevelEnabled: false });
+    const tri = new T.Mesh(gTri, branco); tri.position.set(0, 5.25, 3.4); casa.add(tri);   // o frontão (triângulo em cima das colunas)
+    // piscina, palmeiras, fonte, portão dourado e um carro esportivo
+    const borda = peca(caixa(7.4, 0.3, 4.4), branco, x2 + 9, 0.15, 1.5, estudio);
+    const agua = new T.Mesh(caixa(7, 0.32, 4), new T.MeshPhongMaterial({ color: 0x30b0f0, specular: 0xffffff, shininess: 120, emissive: 0x0a3050 })); agua.position.set(x2 + 9, 0.17, 1.5); estudio.add(agua); F.agua = agua;
+    for (const [px, pz] of [[x2 + 5, -1.2], [x2 + 13.2, -1], [x2 + 13.5, 4.2], [x2 - 6, 1], [x2 - 12, -2.5], [x2 + 4.6, 4.6]]) palmeira(px, pz, estudio);
+    const fonte = new T.Group(); fonte.position.set(x2 - 6, 0, 5); estudio.add(fonte);
+    peca(tubo(1.4, 1.5, 0.5, 20), branco, 0, 0.25, 0, fonte); peca(tubo(1.25, 1.25, 0.06, 20), agua.material, 0, 0.5, 0, fonte); peca(tubo(0.15, 0.2, 1.4, 10), branco, 0, 1.2, 0, fonte); peca(tubo(0.6, 0.4, 0.2, 14), branco, 0, 1.9, 0, fonte);
+    F.jato = brilho(0xa0e0ff, 1.2, 0.7); F.jato.position.set(x2 - 6, 2.4, 5); estudio.add(F.jato);
+    for (let i = -8; i <= 8; i++) if (Math.abs(i) > 1) peca(caixa(0.08, 1.6, 0.08), OURO_R, x2 + i * 0.5, 0.8, 9.5, estudio);   // grade dourada
+    peca(caixa(8.5, 0.1, 0.1), OURO_R, x2, 1.55, 9.5, estudio);
+    for (const sx of [-1, 1]) { peca(caixa(0.5, 2.2, 0.5), branco, x2 + sx * 1.2, 1.1, 9.5, estudio); const portao = peca(caixa(1.0, 1.8, 0.06), OURO_R, x2 + sx * 0.7, 0.9, 9.5, estudio); portao.rotation.y = sx * 1.2; }
+    const carro = new T.Group(); carro.position.set(x2 + 3.4, 0, 5.2); carro.rotation.y = -0.5; estudio.add(carro);
+    const verm = new T.MeshPhongMaterial({ color: 0xd01818, specular: 0xffffff, shininess: 100 });
+    peca(caixa(1.9, 0.45, 4), verm, 0, 0.45, 0, carro); peca(caixa(1.6, 0.4, 1.8), new T.MeshPhongMaterial({ color: 0x203040, shininess: 100 }), 0, 0.88, -0.2, carro);
+    for (const [rx, rz] of [[-0.95, 1.3], [0.95, 1.3], [-0.95, -1.3], [0.95, -1.3]]) { const r = peca(tubo(0.35, 0.35, 0.25, 14), matPneu, rx, 0.35, rz, carro); r.rotation.z = Math.PI / 2; }
+    const dono = pessoa3D({ explorador: true }); dono.position.set(x2, 0, 6); estudio.add(dono);
+    dono.userData.bracos.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * 2.6; });        // braços para cima, comemorando
+    peca(caixa(0.3, 0.2, 0.08), new T.MeshLambertMaterial({ color: 0x5aa050 }), 0, 2.32, 0.05, dono);   // um maço de dinheiro na mão
+    F.dono = dono;
+    F.fogos = []; F.tFogos = 0;
+    F.corCeu = new T.Color(0x80c8f8); F.corLoja = new T.Color(0x2a1a10); F.corSelva = new T.Color(0x9ad0e8);
+  }
+  function soltarFogo(F, x, y, z) {
+    const cor = [0xff4040, 0xffd030, 0x40c0ff, 0x60ff80, 0xff60e0][Math.floor(Math.random() * 5)];
+    const pts = [];
+    for (let i = 0; i < 16; i++) { const sp = brilho(cor, 0.5, 1); sp.position.set(x, y, z); estudio.add(sp); const a = i / 16 * Math.PI * 2, b = (Math.random() - 0.5) * 1.6; pts.push({ sp, vx: Math.cos(a) * Math.cos(b) * 3, vy: Math.sin(b) * 3, vz: Math.sin(a) * Math.cos(b) * 3 }); }
+    F.fogos.push({ pts, t: 0 });
+  }
+  function finalQuadro(t, dt) {
+    if (!estudio) construirEstudio();
+    const F = E.final, ease = k => k * k * (3 - 2 * k);
+    estudio.fog = null;
+    if (t < 10) {                                                     // clareira: conserto e decolagem
+      const x0 = SET_FINAL.clareira;
+      estudio.background = F.corSelva;
+      if (t < 6) {
+        F.aviao.visible = true; F.avioaVoo.visible = false;
+        for (const q of F.pecas) {                                   // as peças voam de volta para o lugar
+          const k = ease(Math.min(1, Math.max(0, (t - q.at) / 1.1)));
+          q.p.position.set(q.pos.x + q.dx * (1 - k), q.pos.y + q.dy * (1 - k), q.pos.z + q.dz * (1 - k));
+          q.p.rotation.set(q.rot.x + q.rr * (1 - k), q.rot.y, q.rot.z + q.rr * 0.5 * (1 - k));
+        }
+        F.braco.rotation.x = -0.6 - Math.abs(Math.sin(t * 7.8)) * 1.6;           // martelando
+        F.faiscas.forEach((f, i) => { const k = (t * 3 + i * 0.17) % 1; f.material.opacity = t < 5 ? 1 - k : 0; f.position.set(x0 - 0.3 + Math.cos(i * 2) * k * 0.5, 1.0 + k * 0.6, 1.0 + Math.sin(i * 2) * k * 0.4); });
+        cam.position.set(x0 + 3.5 - t * 0.25, 2.2, 5.5); cam.lookAt(x0, 0.8, 0);
+      } else {
+        const v = t - 6;
+        F.aviao.visible = false; F.avioaVoo.visible = true; F.voce.visible = false;
+        F.faiscas.forEach(f => { f.material.opacity = 0; });
+        F.avioaVoo.userData.helice.rotation.z += dt * 50;
+        F.avioaVoo.position.x = x0 + v * v * 2.6 + v;
+        F.avioaVoo.position.y = 0.68 + Math.max(0, v - 1.2) ** 2 * 2.4;
+        F.avioaVoo.rotation.x = -Math.min(0.35, Math.max(0, v - 1.2) * 0.3);
+        cam.position.set(x0 - 3 + v * 2.5, 1.8 + v * 0.9, 6.5); cam.lookAt(F.avioaVoo.position);
+      }
+    } else if (t < 17.5) {                                            // a loja: vende tudo
+      const lt = t - 10, x1 = SET_FINAL.loja;
+      estudio.background = F.corLoja;
+      const k = Math.min(1, lt / 6);
+      const valor = Math.round(Math.pow(10, 3 + k * 6) / 1000) * 1000;           // de $1.000 até $1.000.000.000
+      F.placar.userData.escrever('$ ' + (k >= 1 ? 1000000000 : valor).toLocaleString('pt-BR'), '#7cff70', '#10200c');
+      F.artefatosLoja.forEach((a, i) => { a.rotation.y = lt * 1.2 + i; a.visible = lt < 1 + i * 0.7; });
+      F.notas.forEach((n, i) => { n.visible = lt > 0.6 + i * 0.3; });
+      const kb = lt > 6 ? Math.min(1, (lt - 6) * 3) : 0; F.bilionario.scale.set(4.4 * kb, 0.75 * kb, 1);
+      F.confete.forEach(c => { c.m.visible = lt > 6; c.m.position.set(c.x + Math.sin(lt * 3 + c.f) * 0.2, 4 - ((lt - 6) * c.v + c.f * 0.3) % 4, c.z); c.m.rotation.set(lt * 5 + c.f, lt * 3, 0); });
+      cam.position.set(x1 + Math.sin(lt * 0.3) * 0.8, 2.3, 5.2 - lt * 0.12); cam.lookAt(x1, 1.9, 0);
+    } else {                                                          // a mansão
+      const lt = t - 17.5, x2 = SET_FINAL.mansao;
+      estudio.background = F.corCeu;
+      F.agua.position.y = 0.17 + Math.sin(lt * 2) * 0.01;
+      F.jato.scale.setScalar(1.1 + Math.sin(lt * 9) * 0.15);
+      F.dono.position.y = Math.abs(Math.sin(lt * 5)) * 0.25;                       // pulando de alegria
+      F.tFogos -= dt;
+      if (F.tFogos <= 0 && lt > 1) { F.tFogos = 0.6; soltarFogo(F, x2 + (Math.random() - 0.5) * 18, 9 + Math.random() * 4, -10 + Math.random() * 4); }
+      for (let i = F.fogos.length - 1; i >= 0; i--) {
+        const fg = F.fogos[i]; fg.t += dt;
+        for (const p of fg.pts) { p.sp.position.x += p.vx * dt; p.sp.position.y += (p.vy - fg.t * 2) * dt; p.sp.position.z += p.vz * dt; p.sp.material.opacity = Math.max(0, 1 - fg.t / 1.6); }
+        if (fg.t > 1.6) { fg.pts.forEach(p => { estudio.remove(p.sp); p.sp.material.dispose(); }); F.fogos.splice(i, 1); }
+      }
+      const k = ease(Math.min(1, lt / 6));
+      cam.position.set(x2 + 9 - k * 9, 3 + (1 - k) * 6, 26 - k * 12); cam.lookAt(x2, 2.6 + (1 - k) * 1.5, -2);
     }
   }
   let usarEstudio = false;
@@ -1647,8 +1815,9 @@ window.Mundo3D = (() => {
       cam.position.set(cx + Math.cos(a) * 22, 11, cz + Math.sin(a) * 22);
       cam.lookAt(cx, 2, cz);
     }
-    usarEstudio = s.video !== null && s.video !== undefined && s.video < 14.5;
-    if (usarEstudio) estudioQuadro(s.video, dt);
+    const filmeFinal = s.filme === 'final';
+    usarEstudio = s.video !== null && s.video !== undefined && (filmeFinal || s.video < 14.5);
+    if (usarEstudio) (filmeFinal ? finalQuadro : estudioQuadro)(s.video, dt);
     else if (s.video !== null && s.video !== undefined) cameraVideo(s.video - 14.5, dt, seg);
     else { aviaoVideo.visible = false; camQueda = null; }
     ceu.position.copy(cam.position);

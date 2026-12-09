@@ -1107,6 +1107,7 @@
     estado = e; mostrar(painel);
     if (e !== 'jogando' && document.pointerLockElement) document.exitPointerLock();
     atacarSegurado = false; joyX = joyY = 0; joyId = null; olharId = null;
+    if (e === 'video') { avisoTempo = 0; document.getElementById('aviso').style.opacity = 0; }
     if (e !== 'jogando') { mirar(false); binoculos(false); procurando = null; btnProcurar.classList.add('escondido'); caixaProcura.classList.add('escondido'); }
     for (const k in teclas) teclas[k] = false;
     atualizarVisibilidade();
@@ -1133,13 +1134,18 @@
   document.getElementById('btn-pular-video').addEventListener('click', () => Abertura.pular());
   function proximoNivel() {
     sons.portal();
-    if (nivelAtual + 1 >= NIVEIS.length) { vencer(); return; }
+    if (nivelAtual + 1 >= NIVEIS.length) { videoFinal(); return; }
     carregarNivel(nivelAtual + 1); guardarInventario(); telaFase();
   }
   function recomecarFase() { restaurarInventario(); carregarNivel(nivelAtual); telaFase(); }
   function pausar() { if (estado === 'jogando') { mudarEstado('pausa', 'tela-pausa'); if (ac) ac.suspend(); } }
   function continuar() { iniciarSom(); mudarEstado('jogando', null); }
   function perder() { mudarEstado('derrota', 'tela-derrota'); }
+  // o vídeo do final: conserta o avião, vende tudo, vira bilionário e compra a mansão
+  function videoFinal() {
+    mudarEstado('video', 'tela-video');
+    Abertura.iniciar(() => { if (estado === 'video') vencer(); }, () => (ac && somLigado ? { ac, saida } : null), 'final');
+  }
   function vencer() {
     const min = Math.floor(tempoTotal / 60), seg = Math.floor(tempoTotal % 60);
     document.getElementById('estatisticas').textContent = `Tempo: ${min} min ${seg} s · Monstros derrotados: ${derrotados} · Artefatos: ${artefatosTotal} · Perguntas certas: ${quizCertos} de ${quizFeitos} · Nível ${J.nivel} · Dinheiro: $${J.dinheiro}`;
@@ -1224,9 +1230,9 @@
     const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (estado === 'jogando') atualizar(dt);
     else if (estado === 'inicio') J.a += dt * 0.15;
-    tempoVideo3D = estado === 'video' ? Abertura.atualizar(dt, { tom, chiado, tesouro: sons.tesouro }) : null;
+    tempoVideo3D = estado === 'video' ? Abertura.atualizar(dt, { tom, chiado, tesouro: sons.tesouro, vitoria: sons.vitoria }) : null;
     const jogando = estado === 'jogando' || estado === 'pausa' || estado === 'quiz' || estado === 'nivel';
-    M.desenhar({ video: tempoVideo3D, vistaAerea: estado === 'inicio' || estado === 'como' || (estado === 'video' && tempoVideo3D === null), hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' || estado === 'video' ? dt : 0, tempo: agora, jogando });
+    M.desenhar({ filme: Abertura.filme, video: tempoVideo3D, vistaAerea: estado === 'inicio' || estado === 'como' || (estado === 'video' && tempoVideo3D === null), hChao, J, ARMA: ARMAS[J.arma], monstros, itens, tiros, pedras: pedrasQuiz, baus, sarcofagos, espinhos, placas, alavancas, dt: estado === 'jogando' || estado === 'inicio' || estado === 'video' ? dt : 0, tempo: agora, jogando });
     desenharFilme(Math.min(0.1, (agora - (quadro.antes || agora)) / 1000)); quadro.antes = agora;
     if (estado === 'jogando' && subidasPendentes > 0) abrirSubirNivel();
     if (estado === 'jogando') { desenharMapa(); atualizarHud(); }
