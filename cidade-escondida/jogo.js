@@ -291,6 +291,7 @@
     for (const q of pedrasQuiz) if (Math.hypot(q.x - x, q.y - y) < 0.5) return false;
     for (const b of baus) if (Math.hypot(b.x - x, b.y - y) < 0.55) return false;
     if (def.destrocos && Math.hypot(def.destrocos[0] - x, def.destrocos[1] - y) < 1.1) return false; // o avião que caiu
+    if (def.placa && Math.hypot(def.placa.x - x, def.placa.y - y) < 0.6) return false;               // a placa
     for (const z of sarcofagos) if (Math.hypot(z.x - x, z.y - y) < 0.55) return false;
     for (const l of alavancas) if (Math.hypot(l.x - x, l.y - y) < 0.45) return false;
     return true;

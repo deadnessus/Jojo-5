@@ -1580,6 +1580,27 @@ window.Mundo3D = (() => {
     } else chamas = null;
     for (const l of luzesExtra) tochas.push(l);
 
+    // placa de madeira na frente do portão
+    if (def.placa) {
+      const { x, y, texto } = def.placa;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const g2 = c.getContext('2d');
+      g2.drawImage(telaMadeira, 0, 0, 512, 256);
+      g2.fillStyle = 'rgba(60,30,10,0.25)'; g2.fillRect(0, 0, 512, 256);
+      g2.strokeStyle = '#3a1e08'; g2.lineWidth = 14; g2.strokeRect(7, 7, 498, 242);
+      g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      texto.forEach((linha, i) => {
+        const grande = i === texto.length - 1;
+        g2.font = `bold ${grande ? 52 : 38}px Trebuchet MS, sans-serif`;
+        g2.fillStyle = 'rgba(0,0,0,0.5)'; g2.fillText(linha, 258, 58 + i * 62 + (grande ? 8 : 0) + 3, 470);
+        g2.fillStyle = grande ? '#ffd040' : '#fff3d0'; g2.fillText(linha, 256, 58 + i * 62 + (grande ? 8 : 0), 470);
+      });
+      const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; descartar.push(tx);
+      const frente = new T.MeshLambertMaterial({ map: tx }); descartar.push(frente);
+      const placa = new T.Group(); placa.position.set(x, 0, y); placa.rotation.y = 0.12; nivel.add(placa);
+      peca(caixa(1.7, 0.85, 0.08), [matMadeira, matMadeira, matMadeira, matMadeira, frente, matMadeira], 0, 1.35, 0, placa);
+      for (const sx of [-0.6, 0.6]) peca(caixa(0.1, 1.4, 0.1), matMadeira, sx, 0.7, -0.06, placa);
+    }
     // destroços do avião que caiu (soltando fumaça)
     if (def.destrocos) {
       const [dx, dz] = def.destrocos, av = criarAviao(true);
