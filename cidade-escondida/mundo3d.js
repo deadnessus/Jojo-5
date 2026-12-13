@@ -543,6 +543,12 @@ window.Mundo3D = (() => {
     arco: g => { const a = peca(forma('arco', () => new T.TorusGeometry(0.22, 0.016, 6, 16, Math.PI)), MADEIRA, 0, 0, 0, g); a.rotation.z = -Math.PI / 2; peca(tubo(0.004, 0.004, 0.44, 4), new T.MeshBasicMaterial({ color: 0xeeeeee }), 0, 0, 0, g); },
     cajado: g => { peca(tubo(0.022, 0.022, 0.6), MADEIRA, 0, -0.05, 0, g); peca(caixa(0.1, 0.03, 0.03), OURO, 0, 0.24, 0, g); peca(bola(0.06), new T.MeshBasicMaterial({ color: 0xffc030 }), 0, 0.31, 0, g); const b = brilho(0xff8020, 0.45); b.position.y = 0.31; g.add(b); },
     pocao: g => { peca(bola(0.1), VERMELHO, 0, -0.05, 0, g); peca(tubo(0.035, 0.035, 0.1), new T.MeshLambertMaterial({ color: 0xffd0c0 }), 0, 0.08, 0, g); peca(tubo(0.04, 0.04, 0.04), MADEIRA, 0, 0.14, 0, g); },
+    // uma flecha só (a que você atirou e errou): de pé no modelo, o jogo deita no chão
+    flecha: g => {
+      peca(tubo(0.008, 0.008, 0.5, 5), MADEIRA, 0, 0, 0, g);
+      peca(forma('ponta', () => new T.ConeGeometry(0.02, 0.06, 4)), METAL, 0, 0.28, 0, g);
+      for (const r of [0, Math.PI / 2]) { const pena = peca(caixa(0.002, 0.07, 0.03), new T.MeshLambertMaterial({ color: 0xc02020 }), 0, -0.2, 0, g); pena.rotation.y = r; }
+    },
     flechas: g => { for (const x of [-0.05, 0, 0.05]) { const f = new T.Group(); f.position.x = x; f.rotation.z = x * 2; g.add(f); peca(tubo(0.008, 0.008, 0.42, 4), MADEIRA, 0, 0, 0, f); peca(forma('ponta', () => new T.ConeGeometry(0.02, 0.06, 4)), METAL, 0, 0.23, 0, f); } peca(caixa(0.16, 0.04, 0.04), new T.MeshLambertMaterial({ color: 0x5a3010 }), 0, -0.08, 0, g); },
     cristais: g => { const mat = new T.MeshLambertMaterial({ color: 0xffb020, emissive: 0x804000 }); for (const [x, s] of [[-0.07, 0.06], [0, 0.09], [0.07, 0.05]]) { const c = peca(forma('oct' + s, () => new T.OctahedronGeometry(s)), mat, x, 0, 0, g); c.scale.y = 1.8; } },
     chave: g => { const r = peca(forma('toro3', () => new T.TorusGeometry(0.06, 0.016, 6, 14)), OURO, -0.12, 0, 0, g); peca(caixa(0.2, 0.025, 0.025), OURO, 0.04, 0, 0, g); peca(caixa(0.02, 0.06, 0.025), OURO, 0.12, -0.03, 0, g); peca(caixa(0.02, 0.05, 0.025), OURO, 0.07, -0.025, 0, g); },
@@ -641,7 +647,7 @@ window.Mundo3D = (() => {
       peca(bola(0.006, 6), RUBI, 0, 0.012, 0.16, g);
     },
   });
-  const DEITADOS = ['amuleto', 'olho', 'chave', 'flechas', 'espada', 'cetro', 'arco', 'cajado'];
+  const DEITADOS = ['flecha', 'amuleto', 'olho', 'chave', 'flechas', 'espada', 'cetro', 'arco', 'cajado'];
   const ARTEFATOS = ['idolo', 'escaravelho', 'amuleto', 'mascara', 'cetro', 'olho', 'coroa'];
   function criarItem(it) {
     const g = new T.Group(), dentro = new T.Group(); g.add(dentro);
@@ -649,6 +655,7 @@ window.Mundo3D = (() => {
     if (ARTEFATOS.includes(it.nome)) dentro.scale.setScalar(1.5);
     if (ARTEFATOS.includes(it.nome)) { const b = brilho(0xffd070, 0.9, 0.55); g.add(b); }
     else if (it.tipo === 'arma' || it.tipo === 'chave') { const b = brilho(0xfff0c0, 0.7, 0.35); g.add(b); }
+    else if (it.tipo === 'flecha') { dentro.scale.setScalar(1.6); const b = brilho(0xfff0c0, 0.55, 0.3); g.add(b); }   // a flecha que caiu: maior e brilhando para dar para achar na grama
     return { g, dentro };
   }
   const modelosTiro = {
@@ -1757,13 +1764,15 @@ window.Mundo3D = (() => {
     // deitado no chão (não boiando): coisas compridas ou chatas ficam deitadas, e a parte de baixo encosta no chão
     if (DEITADOS.includes(it.nome)) mod.dentro.rotation.x = -Math.PI / 2;
     if (it.nome === 'pistola') mod.dentro.rotation.z = Math.PI / 2;
-    mod.g.rotation.y = ((it.x * 7.3 + it.y * 3.1) % 6.28);
+    mod.g.rotation.y = it.ang !== undefined ? it.ang + Math.PI + (Math.random() - 0.5) * 0.6 : ((it.x * 7.3 + it.y * 3.1) % 6.28);
     mod.g.updateMatrixWorld(true);
     const caixaItem = new T.Box3().setFromObject(mod.dentro);
     mod.base = -caixaItem.min.y + 0.005;
     mod.g.position.set(it.x, it.h + mod.base, it.y); nivel.add(mod.g); it.modelo = mod;
     for (const c of mod.g.children) if (c.isSprite) c.position.y = Math.max(0.05, caixaItem.max.y * 0.5);
-    mod.sombra = sombra(0.45); mod.sombra.position.set(it.x, it.h + 0.012, it.y); nivel.add(mod.sombra);
+    mod.sombra = sombra(it.nome === 'flecha' ? 0.25 : 0.45); mod.sombra.position.set(it.x, it.h + 0.012, it.y); nivel.add(mod.sombra);
+    // a flecha que bateu na parede cai do alto até o chão
+    if (it.cai !== undefined) { mod.queda = Math.max(0, it.cai - it.h - mod.base); mod.vq = 0; mod.giro = (Math.random() - 0.5) * 8; delete it.cai; }
   }
   function addTiro(t) { const g = modelosTiro[t.tipo](); g.position.set(t.x, t.alt === undefined ? 0.55 : t.alt, t.y); g.rotation.y = Math.atan2(t.dx, t.dy); nivel.add(g); t.modelo = g; }
   function remover(e) { if (e.modelo) { (e.modelo.g || e.modelo).removeFromParent(); if (e.modelo.sombra) e.modelo.sombra.removeFromParent(); e.modelo = null; } }
@@ -1974,7 +1983,11 @@ window.Mundo3D = (() => {
     // objetos
     for (const it of itens) {
       const mod = it.modelo; if (!mod) continue;
-      mod.g.position.y = (it.h || 0) + (mod.base || 0);   // parado no chão
+      if (mod.queda > 0) {   // caindo
+        mod.vq += 9.8 * dt; mod.queda = Math.max(0, mod.queda - mod.vq * dt);
+        mod.dentro.rotation.z = mod.queda > 0 ? mod.dentro.rotation.z + mod.giro * dt : 0;
+      }
+      mod.g.position.y = (it.h || 0) + (mod.base || 0) + (mod.queda || 0);   // parado no chão
     }
     for (const q of pedras) if (q.brilho && q.brilho.visible) q.brilho.material.opacity = 0.35 + Math.sin(seg * 4) * 0.2;
     // tiros

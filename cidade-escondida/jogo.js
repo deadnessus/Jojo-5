@@ -536,6 +536,14 @@
   }
 
   function novoItem(it) { itens.push(it); M.addItem(it); }
+  // a flecha que errou bate na parede (ou no chão) e cai: fica no chão para você pegar de volta
+  function soltarFlecha(t) {
+    let x = t.x, y = t.y;
+    for (let k = 0; k < 6 && solido(x, y); k++) { x -= t.dx * 0.15; y -= t.dy * 0.15; }   // um pouco antes da parede
+    if (solido(x, y)) return;
+    if (t.vida > 0) sons.clique();   // toc! na parede
+    novoItem({ x, y, tipo: 'flecha', nome: 'flecha', cai: t.alt, ang: Math.atan2(t.dx, t.dy) });
+  }
   function ganharXP(q) {
     J.xp += q;
     const el = document.getElementById('xp-ganho');
@@ -568,6 +576,7 @@
       if (J.vida >= J.vidaMax) return false;
       J.vida = Math.min(J.vidaMax, J.vida + 30); sons.item(); avisar('+30 de vida', 1.2);
     } else if (it.tipo === 'flechas') { J.mun.flechas += 8; sons.item(); avisar('+8 flechas', 1.2); }
+    else if (it.tipo === 'flecha') { J.mun.flechas += 1; sons.item(); avisar('Você pegou a flecha de volta! +1 flecha', 1.4); }
     else if (it.tipo === 'balas') { J.mun.balas += 10; sons.item(); avisar('+10 balas', 1.2); }
     else if (it.tipo === 'cristais') { J.mun.cristais += 5; sons.item(); avisar('+5 cristais do sol', 1.2); }
     else if (it.tipo === 'chave') { J.chave = true; sons.tesouro(); avisar('Você pegou a Chave do Templo!', 2.5); }
@@ -927,16 +936,17 @@
     for (let i = tiros.length - 1; i >= 0; i--) {
       const t = tiros[i];
       t.x += t.dx * t.v * dt; t.y += t.dy * t.v * dt; t.vida -= dt;
-      let fim = t.vida <= 0 || solido(t.x, t.y) || t.alt < hChao(t.x, t.y);
+      let fim = t.vida <= 0 || solido(t.x, t.y) || t.alt < hChao(t.x, t.y), acertou = false;
       if (!fim && t.meu) {
         for (const m of monstros) {
           if (m.morrendo) continue;
-          if (Math.hypot(m.x - t.x, m.y - t.y) < (m.chefe ? 0.6 : 0.4) && Math.abs(t.alt - (m.z || 0) - 0.55) < (m.chefe ? 1.0 : 0.7)) { ferir(m, t.dano, t.dx, t.dy); sons.acerto(); fim = true; break; }
+          if (Math.hypot(m.x - t.x, m.y - t.y) < (m.chefe ? 0.6 : 0.4) && Math.abs(t.alt - (m.z || 0) - 0.55) < (m.chefe ? 1.0 : 0.7)) { ferir(m, t.dano, t.dx, t.dy); sons.acerto(); fim = acertou = true; break; }
         }
       } else if (!fim && Math.hypot(J.x - t.x, J.y - t.y) < 0.35 && Math.abs(t.alt - J.z - 0.5) < 0.55) {
         machucarJogador(t.dano); fim = true;
         if (estado !== 'jogando') return;
       }
+      if (fim && t.meu && t.tipo === 'flecha' && !acertou) soltarFlecha(t);   // errou: a flecha cai no chão e dá para pegar de volta
       if (fim) { M.remover(t); tiros.splice(i, 1); }
     }
 
